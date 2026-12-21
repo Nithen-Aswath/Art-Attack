@@ -53,10 +53,18 @@ const canDraw=()=>G&&G.phase==="draw"&&G.drawerId===ME;
 function flush(){ft=null;if(pend.length){send("ops",{a:"p",p:pend});pend=[]}}
 cv.addEventListener("pointerdown",e=>{if(!canDraw())return;const p=pt(e);if(tool!=="erase")useColor();
  if(tool==="fill"){const o={t:"fill",x:p[0],y:p[1],c:col};ops.push(o);drawOp(o);send("ops",{a:"f",x:Math.round(p[0]),y:Math.round(p[1]),c:col});return}
- cv.setPointerCapture(e.pointerId);const w=+$("#sz").value*(tool==="erase"?2:1);
+ cv.setPointerCapture(e.pointerId);const w=brush*(tool==="erase"?2:1);
  cur={t:tool,c:col,w,p:[p]};ops.push(cur);drawOp(cur);send("ops",{a:"s",t:tool,c:col,w,p:[rd(p)]})});
 cv.addEventListener("pointermove",e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of(evs.length?evs:[e])){const p=pt(ev),l=cur.p[cur.p.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.2)continue;cur.p.push(p);pend.push(rd(p))}redraw();if(pend.length&&!ft)ft=setTimeout(flush,90)});
 ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,()=>{if(cur){flush();cur=null}}));
+// ---------- brush size (mouse wheel over the board) + brush-shaped cursor ----------
+let brush=6;const bcur=$("#bcur");
+function updBrush(){const r=cv.getBoundingClientRect(),k=r.width/800,d=Math.max(6,brush*(tool==="erase"?2:1)*k);bcur.style.width=bcur.style.height=d+"px";$("#bsz").textContent=brush;
+ cv.style.cursor=canDraw()?(tool==="fill"?"crosshair":"none"):"default";if(!canDraw()||tool==="fill")bcur.hidden=true}
+function moveCur(e){if(!canDraw()||tool==="fill"||e.pointerType==="touch"){bcur.hidden=true;return}const w=$("#wrap"),r=w.getBoundingClientRect();bcur.style.left=(e.clientX-r.left-w.clientLeft)+"px";bcur.style.top=(e.clientY-r.top-w.clientTop)+"px";bcur.hidden=false}
+cv.addEventListener("wheel",e=>{if(!canDraw())return;e.preventDefault();const s=Math.max(1,Math.round(brush*.12));brush=Math.max(2,Math.min(40,brush+(e.deltaY<0?s:-s)));updBrush();moveCur(e)},{passive:false});
+["pointermove","pointerenter","pointerdown"].forEach(n=>cv.addEventListener(n,moveCur));cv.addEventListener("pointerleave",()=>{bcur.hidden=true});
+addEventListener("resize",updBrush);
 function remoteOp(d){
  if(d.a==="s"){ops.push({t:d.t,c:d.c,w:d.w,p:d.p.slice()});redraw()}
  else if(d.a==="p"){const l=ops[ops.length-1];if(l&&l.p){l.p.push(...d.p);redraw()}}
@@ -66,10 +74,10 @@ function remoteOp(d){
  else if(d.a==="c"){ops=[];redraw()}
 }
 // ---------- colour picker (HSV + opacity, recent swatches) ----------
-let hsv={h:0,s:100,v:100,a:100},recent=[];const RK="aa-recent",SEED=["#111111ff","#ffffffff","#ff5252ff","#ff9f43ff","#ffe66dff","#2fa84fff","#3a6df0ff","#a0449eff"];
+let hsv={h:0,s:100,v:100,a:100},recent=[];const RK="aa-recent",DEF=["#111111ff","#ffffffff","#8a8fa8ff","#ff0000ff","#ff9f43ff","#ffe66dff","#2fa84fff","#2ec4a6ff","#3a6df0ff","#8b5fc9ff","#ff6bb5ff","#8b5a2bff"];
 try{recent=JSON.parse(localStorage.getItem(RK)||"[]")}catch(e){}
-if(!Array.isArray(recent)||!recent.length)recent=SEED.slice();
-recent=recent.filter(x=>/^#[0-9a-f]{8}$/i.test(x)).slice(0,14);
+if(!Array.isArray(recent))recent=[];
+recent=recent.filter(x=>/^#[0-9a-f]{8}$/i.test(x)).slice(0,2);
 const CH=$("#chue"),CS=$("#csat"),CV=$("#cval"),CA=$("#calp");
 function hsv2hex(h,s,v,a){s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))},x=n=>Math.round(f(n)*255).toString(16).padStart(2,"0");return"#"+x(5)+x(3)+x(1)+Math.round(a*2.55).toString(16).padStart(2,"0")}
 function hex2hsv(x){const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,a=parseInt(x.slice(7,9),16)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);let hh=0;
@@ -82,17 +90,19 @@ function syncCP(exact){
  CH.style.setProperty("--g","linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)");
  g(CS,hx(0,hsv.v,100),hx(100,hsv.v,100));g(CV,hx(hsv.s,0,100),hx(hsv.s,100,100));g(CA,hx(hsv.s,hsv.v,0),hx(hsv.s,hsv.v,100));
  $("#cprev").style.setProperty("--cur",col);
- document.querySelectorAll("#rec button").forEach(b=>b.classList.toggle("on",b.dataset.c===col));
+ document.querySelectorAll("#swc button").forEach(b=>b.classList.toggle("on",b.dataset.c===col));
 }
+const sw=(c,lab)=>{const b=h("button");b.dataset.c=c;b.type="button";b.style.setProperty("--c",c);b.append(h("i"));b.setAttribute("aria-label",lab+" "+c);return b};
 function renderRec(){
- $("#rec").replaceChildren(h("small",null,"Recent"),...recent.map(c=>{const b=h("button");b.dataset.c=c;b.type="button";b.style.setProperty("--c",c);b.append(h("i"));b.setAttribute("aria-label","Recent colour "+c);return b}));
+ $("#dsw").replaceChildren(...DEF.map(c=>sw(c,"Colour")));
+ $("#rec").replaceChildren(h("small",null,"Recent"),...[0,1].map(i=>recent[i]?sw(recent[i],"Recent colour"):h("span","slot")));
  syncCP(col);
 }
-function useColor(){if(recent[0]===col)return;recent=[col,...recent.filter(x=>x!==col)].slice(0,14);try{localStorage.setItem(RK,JSON.stringify(recent))}catch(e){}renderRec()}
+function useColor(){if(DEF.includes(col)||recent[0]===col)return;recent=[col,...recent.filter(x=>x!==col)].slice(0,2);try{localStorage.setItem(RK,JSON.stringify(recent))}catch(e){}renderRec()}
 [[CH,"h"],[CS,"s"],[CV,"v"],[CA,"a"]].forEach(([el,k])=>el.oninput=()=>{hsv[k]=+el.value;if(tool==="erase")setTool("pen");syncCP()});
-$("#rec").onclick=e=>{const b=e.target.closest("button");if(!b)return;hsv=hex2hsv(b.dataset.c);if(tool==="erase")setTool("pen");syncCP(b.dataset.c)};
+$("#swc").onclick=e=>{const b=e.target.closest("button");if(!b)return;hsv=hex2hsv(b.dataset.c);if(tool==="erase")setTool("pen");syncCP(b.dataset.c)};
 renderRec();
-function setTool(t){tool=t;document.querySelectorAll(".tb[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t===t))}
+function setTool(t){tool=t;document.querySelectorAll(".tb[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t===t));updBrush()}
 document.querySelectorAll(".tb[data-t]").forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 $("#undo").onclick=()=>{if(!canDraw())return;ops.pop();redraw();send("ops",{a:"u"})};
 $("#clr").onclick=()=>{if(!canDraw())return;ops=[];redraw();send("ops",{a:"c"})};
@@ -114,7 +124,7 @@ function renderHint(){
  hint.replaceChildren(h("small",null,G.myWord?"Draw this":`Guess this · ${G.len} letters`),box);
 }
 function setClock(){const pct=Math.max(0,G.left/G.total*100);$("#ct").textContent=Math.ceil(G.left);$("#cb").style.width=pct+"%";$("#clock").classList.toggle("low",pct<25)}
-function setTools(){$("#tools").classList.toggle("off",!canDraw());cv.style.cursor=canDraw()?"crosshair":"default"}
+function setTools(){$("#tools").classList.toggle("off",!canDraw());updBrush()}
 function merge(sc){(sc||[]).forEach(s=>{const p=P(s.id);if(p)Object.assign(p,s)});renderPlayers()}
 function table(sc){const rows=[...G.ps].sort((a,b)=>b.delta-a.delta),t=h("table");
  rows.forEach(p=>{const r=h("tr"),a=h("td",null,p.e+" "+p.n+(p.id===G.drawerId?" ✏️":""));
@@ -129,9 +139,11 @@ function apply(m){
   $("#lobby").style.display="none";$("#game").style.display="grid";document.body.dataset.screen="game";$("#log").replaceChildren();$("#stop").style.display=G.isHost?"":"none";$("#stop").textContent="Stop game";$("#gcodeTxt").textContent=AA.roomCode||"solo";fitBoard();if(G.isHost)pushP();
   say("",`Game on! ${G.ps.length} players, ${G.rounds} rounds.`,"sys");if(G.test)say("","Test mode: a round only ends when the timer runs out or the host clicks End round.","sys");$("#skip").style.display=G.isHost&&G.test?"":"none";renderPlayers();
   if(G.isHost)setTimeout(hTurn,800);break}
+ case"host":{const was=G.isHost;G.host=m.host;G.isHost=m.host===ME;if(was&&!G.isHost){clearInterval(G.tm);clearTimeout(G.auto);clearTimeout(G.pickTm);clearInterval(G.wt);$("#stop").style.display="none";$("#skip").style.display="none";pushP()}break}
+ case"needword":if(m.to===ME&&G.myWord&&G.drawerId===ME)send("pick",{w:G.myWord,resync:1});break;
  case"ps":G.ps=m.ps;renderPlayers();if(m.say)say("",m.say,"sys");break;
  case"sync":{if(m.to!==ME||(G&&G.phase!=="over"))break;
-  G={host:m.host,ps:m.ps,rounds:m.rounds,total:m.total,pn:m.pn,pt:m.pt,test:m.test,isHost:false,round:m.round,turn:0,phase:m.phase,hint:m.hint||{},len:m.len||0,fx:m.fx||{},left:m.left,drawerId:m.drawer,myWord:null,endWord:m.endWord};
+  G={host:m.host,ps:m.ps,rounds:m.rounds,total:m.total,pn:m.pn,pt:m.pt,test:m.test,pool:m.pool,isHost:false,round:m.round,turn:0,phase:m.phase,hint:m.hint||{},len:m.len||0,fx:m.fx||{},left:m.left,drawerId:m.drawer,myWord:null,endWord:m.endWord};
   MY={correct:0,first:0,bestFirst:0,fastest:null,perfect:0,drawn:0};
   $("#lobby").style.display="none";$("#game").style.display="grid";document.body.dataset.screen="game";$("#log").replaceChildren();$("#stop").style.display="none";$("#skip").style.display="none";$("#gcodeTxt").textContent=AA.roomCode||"solo";
   ops=[];redraw();setClock();renderHint();setTools();renderPlayers();$("#rd").textContent=`Round ${G.round}/${G.rounds}`;
@@ -164,7 +176,7 @@ function showClose(m){if(!m.to.includes(ME))return;say("",m.who===ME?`"${m.t}" i
 function showChat(m){const me=P(ME);if(m.g&&!(me&&(me.guessed||G.drawerId===ME)))return;say(nameOf(m.id),m.t,m.g?"priv":"")}
 // ---------- host logic ----------
 const st=m=>{send("st",m);apply(m)};
-const pub=()=>G.ps.map(p=>({id:p.id,score:p.score,streak:p.streak,fs:p.fs||0,guessed:p.guessed,delta:p.delta,parts:p.parts}));
+const pub=()=>G.ps.map(p=>({id:p.id,score:p.score,streak:p.streak,fs:p.fs||0,first:!!p.first,guessed:p.guessed,delta:p.delta,parts:p.parts}));
 function hTurn(){
  if(G.phase==="over")return;while(G.ps[G.turn].gone){G.turn++;if(G.turn>=G.ps.length){G.turn=0;G.round++}}
  if(G.round>G.rounds)return st({k:"over",sc:pub()});
@@ -182,7 +194,7 @@ function hTick(){
  if(G.phase!=="draw")return;const el=(Date.now()-G.t0)/1000;G.left=Math.max(0,G.total-el);
  if(++G.tc%2===0)st({k:"t",left:G.left});
  const f=el/G.total,n=f>.85?3:f>.7?2:f>.5?1:0;
- const cand=[...G.word].map((_,i)=>i).filter(i=>!G.hs.has(i)&&/[\p{L}\p{N}]/u.test(G.word[i]));if(cand.length&&G.hs.size<Math.min(n,Math.floor(G.word.length/2))){const i=pick(cand);G.hs.add(i);st({k:"hint",h:{[i]:G.word[i]}})}
+ const cand=[...(G.word||"")].map((_,i)=>i).filter(i=>!G.hs.has(i)&&/[\p{L}\p{N}]/u.test(G.word[i]));if(cand.length&&G.hs.size<Math.min(n,Math.floor(G.word.length/2))){const i=pick(cand);G.hs.add(i);st({k:"hint",h:{[i]:G.word[i]}})}
  
  if(G.left<=0||(!G.test&&G.ps.filter(p=>p.id!==G.drawerId&&!p.gone).every(p=>p.guessed)))hEnd();
 }
@@ -202,7 +214,7 @@ function hGuess(id,t){
  if(G.phase!=="draw"||id===G.drawerId||p.guessed){const m={id,t,g:G.phase==="draw"?1:0};send("chat",m);showChat(m);return}
  const a=t.trim().toLowerCase();
  if(a===G.word)return award(p);
- if(a.length>=3&&lev(a,G.word)===1){const m={to:[id,G.drawerId],who:id,t};send("close",m);showClose(m);return}
+ if(G.word&&a.length>=3&&lev(a,G.word)===1){const m={to:[id,G.drawerId],who:id,t};send("close",m);showClose(m);return}
  const m={id,t,g:0};send("chat",m);showChat(m);
 }
 function hEnd(){
@@ -211,7 +223,7 @@ function hEnd(){
  g.forEach(p=>{if(!p.guessed)p.streak=0;if(!p.first)p.fs=0});
  if(n){const avg=G.gains.reduce((a,b)=>a+b,0)/n;d.parts=[["Avg guess speed",Math.round(avg)],[`Guessers ${n}/${g.length}`,n*40]];if(n===g.length&&g.length){d.parts.push(["Everyone guessed",60]);if(G.hs.size===0){perfect=true;d.parts.push(["Perfect artist",120])}}d.delta=d.parts.reduce((a,b)=>a+b[1],0);d.score+=d.delta}
  else d.parts=[["Nobody guessed",0]];
- st({k:"end",w:G.word,sc:pub(),perfect});G.auto=setTimeout(hNext,9000);
+ st({k:"end",w:G.word||"",sc:pub(),perfect});G.auto=setTimeout(hNext,9000);
 }
 function hNext(){clearTimeout(G.auto);clearTimeout(G.pickTm);if(G.phase!=="end")return;G.turn++;if(G.turn>=G.ps.length){G.turn=0;G.round++}hTurn()}
 function hStop(){if(!G||!G.isHost||G.phase==="over")return;clearInterval(G.tm);clearTimeout(G.auto);clearTimeout(G.pickTm);st({k:"over",sc:pub(),stopped:true})}
@@ -221,35 +233,37 @@ $("#stop").onclick=()=>{const b=$("#stop");if(b.dataset.arm){delete b.dataset.ar
 $("#f").onsubmit=e=>{e.preventDefault();const t=$("#gi").value.trim();$("#gi").value="";if(!t||!G)return;if(G.isHost||!R)hGuess(ME,t);else send("guess",{t})};
 // ---------- lobby / room ----------
 // The host is whoever joined the room first (earliest presence time). Everyone computes the same answer.
-const MYT=Date.now();let bt=null,ready=false;
+let MYT=Date.now();let bt=null,ready=false;
+const OUT={rds:["rdsO",v=>v],dt:["dtO",v=>v+"s"],pn:["pnO",v=>v],pt:["ptO",v=>v+"s"]};
+function syncOut(){for(const id in OUT)$("#"+OUT[id][0]).textContent=OUT[id][1]($("#"+id).value)}
 const readSettings=()=>[+$("#rds").value,+$("#dt").value,+$("#pn").value,+$("#pt").value,$("#co").checked?1:0,$("#tm").checked?1:0];
 const isHostNow=()=>{const l=roster();return !!l[0].sameTab};
 const parseWords=t=>[...new Set(String(t||"").split(/[\n,]+/).map(w=>w.toLowerCase().replace(/[^\p{L}\p{N} \-]/gu,"").replace(/\s+/g," ").trim()).filter(w=>w&&w.length<=24))].slice(0,100);
 function buildPool(){const hp=roster()[0],cw=parseWords(hp.sameTab?$("#cw").value:hp.presence&&hp.presence.w);return $("#co").checked?cw:[...new Set([...WORDS,...cw])]}
 function roster(){
  let l=R?R.peers().filter(p=>p.kind==="viewer"):[];
- if(!l.some(p=>p.sameTab))l=[{peer:ME,sameTab:true,presence:{n:$("#nm").value||"Player",t:MYT}},...l];
- return l.sort((a,b)=>((a.presence&&a.presence.t)||1e15)-((b.presence&&b.presence.t)||1e15)||(a.peer<b.peer?-1:1));
+ if(!l.some(p=>p.sameTab))l=[{peer:ME,sameTab:true,presence:{n:$("#nm").value||"Player",t:MYT,c:AA.creator?1:0}},...l];
+ return l.sort((a,b)=>((b.presence&&b.presence.c)?1:0)-((a.presence&&a.presence.c)?1:0)||((a.presence&&a.presence.t)||1e15)-((b.presence&&b.presence.t)||1e15)||(a.peer<b.peer?-1:1));
 }
 const hostPeer=()=>roster()[0].peer;
 function renderLobby(){
  const l=roster(),me=l.find(p=>p.sameTab);if(me)ME=me.peer;
- const host=l[0],isH=!!host.sameTab;$("#joingame").hidden=!(host.presence&&host.presence.g)||!!G||isH;const hn=(host.presence&&host.presence.n)||"the host";
+ const host=l[0],isH=!!host.sameTab;const live=l.some(p=>!p.sameTab&&p.presence&&p.presence.g);$("#joingame").hidden=!live||!!G;const hn=(host.presence&&host.presence.n)||"the host";
  $("#roster").replaceChildren(...l.map((p,i)=>{const c=h("span","chip"),pa=p.presence&&p.presence.a,a=h("i",null,pa?"":EM[i%8]);if(pa)a.append(avImg(pa));c.append(a,((p.presence&&p.presence.n)||"Player")+(i===0?" 👑":""));return c}));
  ["rds","dt","pn","pt"].forEach((id,i)=>{const e=$("#"+id);e.disabled=!isH;if(!isH&&host.presence&&host.presence.s)e.value=String(host.presence.s[i])});
  const cwe=$("#cw");cwe.disabled=!isH;if(!isH)cwe.value=(host.presence&&host.presence.w)||"";
  const tm=$("#tm");tm.disabled=!isH;if(!isH&&host.presence&&host.presence.s)tm.checked=!!host.presence.s[5];
  const co=$("#co");co.disabled=!isH;if(!isH&&host.presence&&host.presence.s)co.checked=!!host.presence.s[4];
- const test=tm.checked,why=!ready?"":(!R&&!test)?"Live rooms aren't available here. Turn on test mode to play solo, or open this page with friends.":(l.length<2&&!test)?"Waiting for at least one more player to join… (or turn on test mode)":!buildPool().length?"Custom-only is on, but nobody has added any custom words yet.":"";
+ const test=tm.checked,why=!ready?"":live?"A game is already running in this room. Use “Join game in progress”.":(!R&&!test)?"Live rooms aren't available here. Turn on test mode to play solo, or open this page with friends.":(l.length<2&&!test)?"Waiting for at least one more player to join… (or turn on test mode)":!buildPool().length?"Custom-only is on, but nobody has added any custom words yet.":"";
  $("#why").textContent=why;
- $("#go").disabled=!ready||!isH||!!why||!!$("#go").dataset.busy;
+ $("#go").disabled=!ready||!isH||!!why||!!$("#go").dataset.busy;syncOut();
  $("#hostnote").textContent=isH?"You're the host. Only you can change settings and start the game.":`${hn} is the host. Only they can change settings and start.`;
 }
 function busy(on){clearTimeout(bt);if(on){bt=setTimeout(()=>busy(false),15000);$("#go").dataset.busy="1"}else delete $("#go").dataset.busy;
  $("#note").textContent=on?"A game is in progress. Join it (your points are kept if you were playing) or wait for the next one.":"Friends who join this room code appear here live.";renderLobby()}
 function toLobby(){G=null;pushP();ops=[];redraw();overlay(null);$("#game").style.display="none";$("#lobby").style.display="";document.body.dataset.screen="lobby";busy(false)}
-function pushP(){renderLobby();if(R)R.presence({n:$("#nm").value.trim().slice(0,14)||"Player",t:MYT,a:AA.avatar()||"",u:(AA.user&&AA.user.id)||"",g:(G&&G.isHost&&G.phase!=="over")?1:0,s:readSettings(),w:isHostNow()?$("#cw").value.slice(0,1500):""}).catch(()=>{})}
-$("#nm").oninput=()=>{pushP();renderLobby()};["rds","dt","pn","pt","co","tm"].forEach(id=>$("#"+id).onchange=pushP);{let wt;$("#cw").oninput=()=>{clearTimeout(wt);wt=setTimeout(pushP,400)}}
+function pushP(){renderLobby();if(R)R.presence({n:$("#nm").value.trim().slice(0,14)||"Player",t:MYT,c:AA.creator?1:0,a:AA.avatar()||"",u:(AA.user&&AA.user.id)||"",g:(G&&G.isHost&&G.phase!=="over")?1:0,s:readSettings(),w:isHostNow()?$("#cw").value.slice(0,1500):""}).catch(()=>{})}
+$("#nm").oninput=()=>{pushP();renderLobby()};["rds","dt","pn","pt","co","tm"].forEach(id=>$("#"+id).onchange=pushP);["rds","dt","pn","pt"].forEach(id=>$("#"+id).oninput=syncOut);{let wt;$("#cw").oninput=()=>{clearTimeout(wt);wt=setTimeout(pushP,400)}}
 $("#go").onclick=()=>{
  if(hostPeer()!==ME)return;
  const l=roster(),ps=l.map((p,i)=>({id:p.peer,n:(p.sameTab?$("#nm").value.trim():p.presence&&p.presence.n)||"Player",e:EM[i%8],c:CO[i%8],img:(p.sameTab?AA.avatar():(p.presence&&p.presence.a))||"",u:(p.sameTab?(AA.user&&AA.user.id):(p.presence&&p.presence.u))||""}));
@@ -259,6 +273,35 @@ $("#go").onclick=()=>{
 const newCode=()=>{const L="ABCDEFGHJKMNPQRSTUVWXYZ";return Array.from({length:4},()=>L[Math.random()*L.length|0]).join("")};
 
 // ---------- join / rejoin a game in progress (host side) ----------
+// ---------- host takeover: if the host leaves, the next player who joined carries on ----------
+const presentSet=()=>new Set(R?R.peers().map(p=>p.peer):[]);
+function electHost(){
+ if(!G||G.phase==="over"||!R)return;const pr=presentSet();if(pr.has(G.host))return;
+ const old=P(G.host);if(old)old.gone=true;
+ const nx=G.ps.find(p=>pr.has(p.id));if(nx&&nx.id===ME)takeOver();
+}
+function takeOver(){
+ const pr=presentSet();G.ps.forEach(p=>{if(!pr.has(p.id))p.gone=true});
+ G.isHost=true;G.host=ME;clearTimeout(G.pickTm);clearTimeout(G.auto);clearInterval(G.tm);clearInterval(G.wt);
+ $("#stop").style.display="";$("#skip").style.display=G.test?"":"none";pushP();
+ for(let i=0;i<6;i++)setTimeout(()=>{if(G&&G.isHost)send("st",{k:"host",host:ME})},i*1000);
+ const msg=`${nameOf(ME)} is now the host.`;say("",msg,"sys");setTimeout(()=>{if(G&&G.isHost)send("st",{k:"ps",ps:G.ps,say:msg})},400);
+ const ph=G.phase;
+ if(ph==="choose"){const i=G.ps.findIndex(p=>p.id===G.drawerId);if(i>=0)G.turn=i;hTurn()}
+ else if(ph==="draw")resumeDraw();
+ else if(ph==="end")G.auto=setTimeout(hNext,5000);
+ else if(ph==="wait")hTurn();
+}
+function resumeDraw(){
+ const d=P(G.drawerId),gs=G.ps.filter(p=>p.guessed);
+ G.t0=Date.now()-(G.total-G.left)*1000;G.order=gs.length;G.gains=gs.map(p=>{const s=(p.parts||[]).find(x=>x[0]==="Speed");return s?s[1]:0});
+ G.hs=new Set(Object.keys(G.hint||{}).map(Number));G.tc=0;G.word=null;
+ if(!d||d.gone){G.word="";G.phase="end";st({k:"end",w:"",sc:pub(),perfect:false});G.auto=setTimeout(hNext,5000);return}
+ G.tm=setInterval(hTick,500);
+ if(G.drawerId===ME){G.word=G.myWord;return}
+ let tries=0;const ask=()=>{if(G.word||G.phase!=="draw"||++tries>12){clearInterval(G.wt);return}send("st",{k:"needword",to:G.drawerId})};
+ G.wt=setInterval(ask,800);ask();
+}
 function hJoin(peer,d){
  if(!G||G.phase==="over")return;
  const pr=((R&&R.peers().find(x=>x.peer===peer))||{}).presence||{};
@@ -267,7 +310,7 @@ function hJoin(peer,d){
  if(p){p.id=peer;p.gone=false;p.n=n;if(img)p.img=img}
  else{const i=G.ps.length;p={id:peer,u,n,e:EM[i%8],c:CO[i%8],img,score:0,streak:0,fs:0,first:false,guessed:false,delta:0,parts:[],gone:false};G.ps.push(p)}
  st({k:"ps",ps:G.ps,say:`${n} ${back?"rejoined with "+p.score+" pts":"joined the game"}.`});
- send("st",{k:"sync",to:peer,ps:G.ps,rounds:G.rounds,total:G.total,pn:G.pn,pt:G.pt,test:G.test,host:ME,round:G.round,phase:G.phase,drawer:G.drawerId,len:G.len||0,fx:G.fx||{},hint:G.hint||{},left:G.left,endWord:G.phase==="end"?G.endWord:null});
+ send("st",{k:"sync",to:peer,ps:G.ps,rounds:G.rounds,total:G.total,pn:G.pn,pt:G.pt,test:G.test,pool:G.pool,host:ME,round:G.round,phase:G.phase,drawer:G.drawerId,len:G.len||0,fx:G.fx||{},hint:G.hint||{},left:G.left,endWord:G.phase==="end"?G.endWord:null});
  let chunk=[],size=0;const fl=()=>{if(chunk.length){send("st",{k:"sops",to:peer,ops:chunk});chunk=[];size=0}};
  ops.forEach(o=>{const c=o.t==="fill"?o:{...o,p:o.p.map(rd)},sz=JSON.stringify(c).length;if(size+sz>40000)fl();chunk.push(c);size+=sz});fl();
 }
@@ -287,29 +330,32 @@ function fitBoard(){
 addEventListener("resize",fitBoard);
 if(window.ResizeObserver){const ro=new ResizeObserver(fitBoard);["#bar","#tools"].forEach(q=>ro.observe($(q)))}
 function leaveRoom(){try{R&&R.leave&&R.leave()}catch(e){}R=null;G=null;ready=false;overlay(null);ops=[];redraw();$("#game").style.display="none";AA.show("home")}
-async function enterRoom(code){
+async function enterRoom(code,creator){AA.creator=!!creator;
  try{R&&R.leave&&R.leave()}catch(e){}
  R=null;G=null;ready=false;AA.roomCode=code;$("#nm").value=AA.name()||"Player";$("#roomcode").textContent=code||"solo";AA.show("lobby");renderLobby();
  try{R=code?await AA.room(code):null}catch(e){R=null;AA.toast("Couldn't join the room: "+(e.message||e))}
  ready=true;
  if(!R){$("#note").textContent=code?"Couldn't connect to the room.":"Offline practice: turn on test mode to start.";renderLobby();return}
+ {const mo=Math.max(0,...R.peers().filter(p=>!p.sameTab).map(p=>(p.presence&&p.presence.t)||0));MYT=Math.max(Date.now(),mo+1)}
  bindRoom();pushP();renderLobby();
 }
 function bindRoom(){
  R.onPeers(ch=>{renderLobby();
   if(!G)return;
-  if(G.isHost)ch.left.forEach(l=>{const p=P(l.peer);if(p){p.gone=true;renderPlayers();
-   if(G.drawerId===p.id){if(G.phase==="draw")hEnd();else if(G.phase==="choose"){G.phase="end";hNext()}}}});
-  else if(ch.left.some(l=>l.peer===G.host)&&G.phase!=="over"){const b=h("button","btn g","Back to lobby");b.onclick=toLobby;overlay([h("h2",null,"The host left the game"),b])}});
- R.on("st",m=>{if(m.sameTab)return;const d=m.data||{};const ok=d.k==="start"?(m.peer===d.host&&d.host===hostPeer()):d.k==="sync"?(m.peer===hostPeer()):(!G||m.peer===G.host);if(ok)apply(d)});
+  electHost();
+  if(G.isHost){
+   ch.left.forEach(l=>{const p=P(l.peer);if(p){p.gone=true;renderPlayers();
+    if(G.drawerId===p.id){if(G.phase==="draw")hEnd();else if(G.phase==="choose"){G.phase="end";hNext()}}}});
+   ch.joined.forEach(l=>{const p=P(l.peer);if(p&&p.gone){p.gone=false;st({k:"ps",ps:G.ps,say:`${p.n} reconnected.`})}})}});
+ R.on("st",m=>{if(m.sameTab)return;const d=m.data||{};const ok=d.k==="start"?(m.peer===d.host&&d.host===hostPeer()):d.k==="sync"?(m.peer===d.host&&d.to===ME):d.k==="host"?(!!G&&m.peer===d.host&&!!P(m.peer)&&m.peer!==ME&&(G.isHost||G.host===m.peer||!presentSet().has(G.host))):(!G||m.peer===G.host);if(ok)apply(d)});
  R.on("ops",m=>{if(m.sameTab||!G)return;const ok=m.peer===G.drawerId;if(ok&&m.data)remoteOp(m.data)});
  R.on("chat",m=>{if(!m.sameTab&&G&&m.peer===G.host)showChat(m.data)});
  R.on("close",m=>{if(!m.sameTab&&G&&m.peer===G.host)showClose(m.data)});
  R.on("join",m=>{if(!m.sameTab&&G&&G.isHost)hJoin(m.peer,m.data||{})});
  R.on("guess",m=>{if(!m.sameTab&&G&&G.isHost&&m.data&&typeof m.data.t==="string")hGuess(m.peer,m.data.t.slice(0,40))});
- R.on("pick",m=>{if(!m.sameTab&&G&&G.isHost&&m.peer===G.drawerId&&m.data&&G.ch&&G.ch.includes(m.data.w))hPick(m.data.w)});
+ R.on("pick",m=>{if(m.sameTab||!G||!G.isHost||m.peer!==G.drawerId||!m.data)return;if(m.data.resync){if(G.phase==="draw"&&!G.word&&typeof m.data.w==="string"&&m.data.w.length<=24){G.word=m.data.w;clearInterval(G.wt)}}else if(G.ch&&G.ch.includes(m.data.w))hPick(m.data.w)});
 }
-$("#mkroom").onclick=()=>enterRoom(newCode());
+$("#mkroom").onclick=()=>enterRoom(newCode(),true);
 $("#joinroom").onclick=()=>{const c=($("#rcode").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);if(c.length<3)return AA.toast("Enter a room code first");enterRoom(c)};
 $("#solo").onclick=()=>{$("#tm").checked=true;enterRoom(null)};
 $("#leave").onclick=leaveRoom;

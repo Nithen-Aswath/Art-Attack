@@ -8,11 +8,11 @@
    if(!A.sb)return reject(new Error("Supabase is not configured"));
    const me=((A.user&&A.user.id)||"guest")+":"+Math.random().toString(36).slice(2,8);
    const ch=A.sb.channel("art-attack:"+code,{config:{broadcast:{self:false},presence:{key:me}}});
-   const handlers={},peerCbs=[];let mine={},prev=[],done=false;
+   let syncRes;const syncP=new Promise(x=>{syncRes=x});const handlers={},peerCbs=[];let mine={},prev=[],done=false;
    const snap=()=>{const st=ch.presenceState(),out=[];
     for(const k in st){const m=st[k][st[k].length-1]||{};const pr=Object.assign({},m);delete pr.presence_ref;
      out.push({peer:k,kind:"viewer",sameTab:k===me,presence:pr,updatedAt:Date.now()})}return out};
-   const emitPeers=()=>{const now=snap(),pk=new Map(prev.map(p=>[p.peer,p])),nk=new Map(now.map(p=>[p.peer,p]));
+   const emitPeers=()=>{syncRes();const now=snap(),pk=new Map(prev.map(p=>[p.peer,p])),nk=new Map(now.map(p=>[p.peer,p]));
     const joined=now.filter(p=>!pk.has(p.peer)),left=prev.filter(p=>!nk.has(p.peer));
     const updated=now.filter(p=>pk.has(p.peer)&&JSON.stringify(pk.get(p.peer).presence)!==JSON.stringify(p.presence));
     prev=now;peerCbs.forEach(f=>f({peers:now,joined,left,updated}))};
@@ -29,7 +29,7 @@
     leave:()=>{try{A.sb.removeChannel(ch)}catch(e){}}
    };
    ch.subscribe(async status=>{
-    if(status==="SUBSCRIBED"&&!done){done=true;try{await ch.track(mine)}catch(e){}resolve(R)}
+    if(status==="SUBSCRIBED"&&!done){done=true;try{await ch.track(mine)}catch(e){}await Promise.race([syncP,new Promise(x=>setTimeout(x,2000))]);resolve(R)}
     else if((status==="CHANNEL_ERROR"||status==="TIMED_OUT")&&!done){done=true;reject(new Error(status))}
    });
   });

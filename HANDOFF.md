@@ -51,6 +51,14 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 - New `themes/flat-mono.css` (variables-only reskin). Style dialog template lists every setting.
 - Still fixed by design: white drawing canvas, font/image hosts restriction (Google Fonts or data: only). Minor pre-existing: hidden toast peeks at the bottom edge.
 
+## Added in message 13
+- **Brush size** is now `brush` (2–40, default 6) changed with the mouse wheel over the board while drawing (no slider). A round cursor `#bcur` (outlined black+white, sized to brush × canvas scale, ×2 for eraser) follows the pointer; native cursor hidden while drawing, crosshair for Fill, hidden for touch. `updBrush()` is called from `setTool/setTools/resize`. Toolbar shows `Brush N`.
+- **Host = room creator.** `Create room` passes `creator=true` → presence `c:1`; `roster()` sorts creator first, then by `t`. `t` is now a logical join order: on join it becomes `max(Date.now(), max other t + 1)` (adapter waits ≤2s for the first presence sync), so clock skew no longer reorders joiners.
+- **Host takeover (game keeps going).** On every client `electHost()` runs from `onPeers`; if `G.host` is no longer present, the first player in `G.ps` order who is present becomes host (`takeOver()`): marks absent players gone, rebuilds timers/state per phase (choose → `hTurn()` again; draw → `resumeDraw()` rebuilds `t0/order/gains/hs`, asks the drawer for the word via `st needword` → drawer replies on topic `pick {w,resync:1}`; if the drawer is gone the turn ends without scoring; end → `hNext` after 5s), announces `st {k:"host"}` 6×, then re-broadcasts `ps`. Old host that reconnects yields on a `host` message. `pub()` now includes `first`; `sync` includes `pool`. Joiners accept `sync` from `d.host`; lobby join button shows when any peer has presence `g`.
+- **Settings are sliders:** rounds 1–10 (default 3), drawing time 30–240 step 10 (default 80), word options 2–6 (default 3), pick time 5–15 step 5 (default 15), with `output` labels (`#rdsO #dtO #pnO #ptO`, `syncOut()`).
+- **Colour swatches:** 12 fixed default swatches (`#dsw`, `DEF` in game.js) beside the HSV sliders (sliders now one column); recents capped at 2 (`#rec`, localStorage `aa-recent`; colours equal to a default are not added).
+- Untested here: realtime behaviour (no Supabase). Only `node --check` and an id cross-check. Test: 3 browsers, creator closes tab mid-turn.
+
 ## Not done / caveats
 - **Not tested against a live Supabase project** (no network/keys here). Only `node --check` syntax checks and an id cross-check were run. First thing to do after setup: two browsers, one room code.
 - Stats/achievements and room sender ids are client-trusted (see README).
@@ -62,6 +70,7 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 13: brush wheel + cursor, creator-first host with takeover, settings sliders, fixed swatches + 2 recents (see above).
 - Message 12: maximised theming flexibility (see above). Needs commit/push and the SQL upgrade.
 - Message 11: user asked how flexible theming is (answered, no code change). Full reskins work via selectors; variables alone are partial because many borders/radii/shadows in default.css are hardcoded. Offered to move them to tokens.
 - Message 10: theme upload fix, two-column home and lobby (see above). Needs commit/push.

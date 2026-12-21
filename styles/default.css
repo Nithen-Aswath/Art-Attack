@@ -166,3 +166,17 @@ body[data-screen=game] .top .tb{padding:2px 9px;font-size:calc(18px*var(--text-s
 label.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;height:22px;padding:0;flex:none}
 #bar #skip,#bar #stop,#chat form .btn{padding:6px 12px}#bar #skip{background:var(--btn-alt-bg)}#bar #stop{background:var(--rd)}
 }
+
+@layer base{
+#bcur{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #000;box-shadow:0 0 0 1px #fff,inset 0 0 0 1px #fff}
+#bcur::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px;background:#000;border-radius:50%}
+#bszl{white-space:nowrap}
+.rng{display:flex;align-items:center;gap:10px}.rng input{flex:1;min-width:0;padding:0;accent-color:var(--bc)}.rng output{min-width:3ch;text-align:right}
+#cp{grid-template-columns:56px minmax(0,1fr) auto;flex:1 1 520px}
+#csl{grid-template-columns:1fr;gap:1px}
+#swc{display:grid;gap:6px;align-content:center}
+#dsw{display:grid;grid-template-columns:repeat(6,26px);gap:5px}
+#dsw button,#rec button{position:relative;width:26px;height:26px;border:var(--bw) var(--bs) var(--bc);border-radius:var(--rad-xs);padding:0;overflow:hidden;background:conic-gradient(#bbb 25%,#fff 0 50%,#bbb 0 75%,#fff 0) 0 0/10px 10px}
+#dsw button i{position:absolute;inset:0;background:var(--c)}#dsw button.on{transform:scale(1.15) rotate(calc(5deg*var(--tilt)));box-shadow:var(--sh-xxs)}
+#rec{grid-column:auto;gap:5px;flex-wrap:nowrap}#rec .slot{width:26px;height:26px;border:2px dashed var(--bc);border-radius:var(--rad-xs);opacity:.4;display:inline-block}
+}
