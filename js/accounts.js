@@ -63,7 +63,8 @@
   renderHome();A.show("home");if(A.autoJoin)A.autoJoin();
  }
  // ---------- auth form ----------
- let mode="login";const err=m=>{$("#authErr").textContent=m||""};
+ let mode="login";const netMsg=()=>`Can't reach Supabase (${cfg.SUPABASE_URL}). Check the Project URL in config.js, that the project isn't paused in the Supabase dashboard, and that no ad/tracker blocker, VPN or firewall is blocking supabase.co.`;
+ const err=m=>{$("#authErr").textContent=/NetworkError|Failed to fetch|Load failed|fetch resource/i.test(m||"")?netMsg():(m||"")};
  function setMode(m){mode=m;$("#tabLogin").classList.toggle("on",m==="login");$("#tabSignup").classList.toggle("on",m==="signup");$("#authNameL").hidden=m!=="signup";$("#authGo").textContent=m==="login"?"Log in":"Create account";err("")}
  $("#tabLogin").onclick=()=>setMode("login");$("#tabSignup").onclick=()=>setMode("signup");
  $("#authGo").onclick=async()=>{
@@ -144,7 +145,14 @@
  if(!cfg.SUPABASE_URL||/YOUR-PROJECT/.test(cfg.SUPABASE_URL)){
   A.show("auth");$("#authGo").disabled=true;err("Supabase isn't configured yet: copy config.example.js to config.js and fill it in (see README.md).");return;
  }
+ try{cfg.SUPABASE_URL=new URL(String(cfg.SUPABASE_URL).trim()).origin}catch(e){} // drop any stray path like /rest/v1/ or a trailing slash
  A.sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{realtime:{params:{eventsPerSecond:30}}});
  A.show("auth");
+ (async()=>{ // startup check: is the configured project reachable?
+  const u=String(cfg.SUPABASE_URL).replace(/\/+$/,"");
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(u)){err(`The Supabase URL in config.js looks wrong (${u}). It should look like https://abcdxyz.supabase.co (Project Settings > API > Project URL).`);return}
+  try{const r=await fetch(u+"/auth/v1/health",{headers:{apikey:cfg.SUPABASE_ANON_KEY}});if(r.status===401||r.status===403)err("Supabase rejected the anon key in config.js. Copy the anon public key again (Project Settings > API).")}
+  catch(e){err("NetworkError")}
+ })();
  A.sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onSession(ev,s),0)});
 })();
