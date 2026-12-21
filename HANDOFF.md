@@ -77,6 +77,7 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 16: **bug fix.** The message-15 zip shipped a truncated `js/game.js` (1.2 KB; a splice dropped everything after the `WORDS` line), so Join/Create/Practice did nothing. Restored `game.js` from the user's original upload and reapplied the message-14 and message-15 edits (display-name handlers, swatch button without `<i>`, `window.AA_WORDS`). Verified in headless Chromium: home buttons open the lobby; two-page fake room starts a game, strokes sync, rejoin keeps points. Lesson: after scripted edits check file size, not just `node --check`.
 - Message 15: CSV word list added (`js/words.js`, 3,691 words).
 - Message 14: settings layout + shiver fix, swatch fix, display name (needs SQL), tiered achievements; CSV word pool pending the file.
 - Message 13: brush wheel + cursor, creator-first host with takeover, settings sliders, fixed swatches + 2 recents (see above).
