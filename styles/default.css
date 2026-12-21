@@ -180,3 +180,26 @@ label.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;height:
 #dsw button i{position:absolute;inset:0;background:var(--c)}#dsw button.on{transform:scale(1.15) rotate(calc(5deg*var(--tilt)));box-shadow:var(--sh-xxs)}
 #rec{grid-column:auto;gap:5px;flex-wrap:nowrap}#rec .slot{width:26px;height:26px;border:2px dashed var(--bc);border-radius:var(--rad-xs);opacity:.4;display:inline-block}
 }
+
+/* ---- fixes: room settings layout, swatches, tiered achievements ---- */
+@layer base{
+.sets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sets label{min-width:0}
+.rng output{flex:none;width:4.4ch;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+#lobby .box textarea,#lobby .box input:not([type=checkbox]):not([type=range]){width:100%;min-width:0;max-width:100%}
+#lobby label>small{display:block;opacity:.75}
+/* swatches: one element, colour is a background layer (no child + overflow clipping, which could drop the colour) */
+#dsw button,#rec button{overflow:visible;background:linear-gradient(var(--c),var(--c)) 0 0/100% 100%,conic-gradient(#bbb 25%,#fff 0 50%,#bbb 0 75%,#fff 0) 0 0/10px 10px}
+#dsw button i,#rec button i{display:none}
+#cprev{overflow:visible;background:linear-gradient(var(--cur,#111),var(--cur,#111)) 0 0/100% 100%,conic-gradient(#bbb 25%,#fff 0 50%,#bbb 0 75%,#fff 0) 0 0/16px 16px}
+#cprev i{display:none}
+/* tiered achievements */
+.achv{--tc:var(--dis);display:grid;gap:4px;background:var(--tc);color:var(--on)}
+.achv.t1{--tc:#e0a878}.achv.t2{--tc:#d9dde3}.achv.t3{--tc:#ffd84d}.achv.t4{--tc:#9fe8ee}.achv.t5{--tc:#b9a8ff}
+.achv.lock{--tc:var(--dis);color:var(--bk);opacity:.7}
+.achv .at{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.achv .at b{flex:1 1 auto;min-width:0}
+.achv .at em{font-style:normal;font-size:.8em;border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-pill);padding:0 7px;background:var(--paper);color:var(--bk)}
+.achv .bar{height:9px;border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-pill);background:var(--paper);overflow:hidden}
+.achv .bar i{display:block;height:100%;background:var(--bc);transition:width .3s}
+}

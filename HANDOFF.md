@@ -59,6 +59,13 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 - **Colour swatches:** 12 fixed default swatches (`#dsw`, `DEF` in game.js) beside the HSV sliders (sliders now one column); recents capped at 2 (`#rec`, localStorage `aa-recent`; colours equal to a default are not added).
 - Untested here: realtime behaviour (no Supabase). Only `node --check` and an id cross-check. Test: 3 browsers, creator closes tab mid-turn.
 
+## Added in message 14
+- **Room settings layout:** `.sets` is `repeat(2,minmax(0,1fr))`, slider `output`s have a fixed `4.4ch` tabular width (value text changing width used to resize the slider under the cursor = the "shiver"), inputs/textarea in `#lobby .box` are `width:100%` (textarea used to overflow the panel).
+- **Swatches:** colour is now a background layer on the single `<button>` (`linear-gradient(var(--c)…)` over the checkerboard); no child `<i>`, no `overflow:hidden` clipping (the clipped child could fail to paint, e.g. after the `.on` transform). Same for `#cprev`.
+- **Display name vs account name:** account name = `profiles.display_name` (set at sign-up / guest start, edited in the profile modal, relabelled "Account name"). In-game name = new `profiles.game_name` (nullable), edited in the lobby `#nm` input (debounced 450 ms, blur/Enter, 2–14 chars; invalid reverts). `AA.gname()` = `profile.game_name` || localStorage `aa-gn:<uid>` || account name; `AA.setGameName(v)` saves both (DB write ignored if the column is missing). Works for guests (they have a profile row). Presence `n` and the host's `ps` list use it. **Existing projects must run `supabase/upgrade-game-name.sql` once** (new installs get it from `schema.sql`).
+- **Tiered achievements:** 10 families x 5 tiers (Bronze..Diamond) defined in `FAM` in accounts.js: hunter (correct guesses), first (first-to-guess), streak, speed (fastest guess, lower is better, `low:true`), artist (perfect rounds), sketchy (turns drawn), champion, regular, roller (best game score), points (total). Levels are derived from cumulative `player_stats` (`level(f,stats)`), so nothing can be lost; `recordGame` toasts every newly reached tier and upserts `family:level` rows into `achievements` (old keys like `first_blood` are ignored). Home cards show tier badge, progress bar and next target; hover shows all tier names. Tier colours: `.achv.t1..t5` (`--tc`).
+- **Word list (done, message 15):** `js/words.js` (`window.AA_WORDS`, 3,691 words/phrases from the user's `English_words.csv`, a skribbl.io-style list) loaded before `game.js`; `WORDS` in game.js uses it (inline 90-word list only as fallback). Normalised at build time: lowercase, letters/digits/space/hyphen only (so "Mr. Bean" -> `mr bean`, "AC/DC" -> `acdc`, "skribbl.io" -> `skribblio`), deduped, <=24 chars. Not filtered for mature/pop-culture words. To change the list, regenerate `words.js` (same format).
+
 ## Not done / caveats
 - **Not tested against a live Supabase project** (no network/keys here). Only `node --check` syntax checks and an id cross-check were run. First thing to do after setup: two browsers, one room code.
 - Stats/achievements and room sender ids are client-trusted (see README).
@@ -70,6 +77,8 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 15: CSV word list added (`js/words.js`, 3,691 words).
+- Message 14: settings layout + shiver fix, swatch fix, display name (needs SQL), tiered achievements; CSV word pool pending the file.
 - Message 13: brush wheel + cursor, creator-first host with takeover, settings sliders, fixed swatches + 2 recents (see above).
 - Message 12: maximised theming flexibility (see above). Needs commit/push and the SQL upgrade.
 - Message 11: user asked how flexible theming is (answered, no code change). Full reskins work via selectors; variables alone are partial because many borders/radii/shadows in default.css are hardcoded. Offered to move them to tokens.

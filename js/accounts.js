@@ -2,7 +2,13 @@
 (function(){
  const A=window.AA=window.AA||{},$=s=>document.querySelector(s),cfg=window.AA_CONFIG||{};
  A.user=null;A.profile=null;A.stats=null;A.ach=new Set();
- A.isGuest=false;A.name=()=>A.profile&&A.profile.display_name;A.avatar=()=>A.profile&&A.profile.avatar_url;
+ A.isGuest=false;A.name=()=>A.profile&&A.profile.display_name; // account name
+ const GK=()=>"aa-gn:"+(A.user?A.user.id:"");
+ A.gname=()=>{let v=A.profile&&A.profile.game_name;if(!v){try{v=localStorage.getItem(GK())}catch(e){}}return v||A.name()||"Player"}; // in-game display name
+ A.setGameName=v=>{v=String(v||"").replace(/\s+/g," ").trim().slice(0,14);if(v.length<2||!A.user)return false;
+  if(A.profile)A.profile.game_name=v;try{localStorage.setItem(GK(),v)}catch(e){}
+  if(A.sb)A.sb.from("profiles").update({game_name:v}).eq("id",A.user.id).then(()=>{},()=>{}); // ignored if the column doesn't exist yet
+  return v};A.avatar=()=>A.profile&&A.profile.avatar_url;
  // ---------- toast queue ----------
  const q=[];let busyT=false;
  A.toast=m=>{q.push(m);if(!busyT)next()};
@@ -10,27 +16,32 @@
  // ---------- screens ----------
  A.show=s=>{document.body.dataset.screen=s;$("#auth").hidden=s!=="auth";$("#home").hidden=s!=="home";$("#lobby").style.display=s==="lobby"?"":"none";if(s!=="game")$("#game").style.display="none";$("#meBtn").hidden=s==="auth"};
  // ---------- achievements ----------
- const ACH=[
-  {k:"first_blood",n:"First Blood",d:"Guess a word correctly",i:"🎯",t:s=>s.correct_guesses>=1},
-  {k:"speed_demon",n:"Speed Demon",d:"Guess a word in under 5 seconds",i:"⚡",t:s=>s.fastest_guess_ms>0&&s.fastest_guess_ms<5000},
-  {k:"hot_streak",n:"Hot Streak",d:"Be the first guesser 3 turns in a row",i:"🔥",t:s=>s.best_first_streak>=3},
-  {k:"perfect_artist",n:"Perfect Artist",d:"Everyone guesses your drawing before any hint",i:"🎨",t:s=>s.perfect_rounds>=1},
-  {k:"champion",n:"Champion",d:"Win a game",i:"🏆",t:s=>s.games_won>=1},
-  {k:"regular",n:"Regular",d:"Play 10 games",i:"🎲",t:s=>s.games_played>=10},
-  {k:"mind_reader",n:"Mind Reader",d:"Make 50 correct guesses",i:"🔮",t:s=>s.correct_guesses>=50},
-  {k:"high_roller",n:"High Roller",d:"Score 2000+ in one game",i:"💰",t:s=>s.best_game_score>=2000},
-  {k:"sketchy_pro",n:"Sketchy Pro",d:"Draw 25 turns",i:"✏️",t:s=>s.turns_drawn>=25}];
+const TN=["Bronze","Silver","Gold","Platinum","Diamond"],TE=["🥉","🥈","🥇","💠","💎"];
+ // Tiered achievements: each family has 5 levels. Levels are worked out from the cumulative stats, so they can never be lost.
+ const FAM=[
+  {k:"hunter",i:"🎯",u:"correct guesses",v:s=>s.correct_guesses,lv:[[1,"Rookie Hunter"],[10,"Tracker"],[50,"Hunter"],[150,"Master Hunter"],[500,"Legendary Hunter"]]},
+  {k:"first",i:"🥇",u:"first-to-guess turns",v:s=>s.first_guesses,lv:[[1,"First Blood"],[10,"Early Bird"],[30,"Quick Eye"],[100,"Eagle Eye"],[300,"Sharpshooter"]]},
+  {k:"streak",i:"🔥",u:"best first-guess streak",v:s=>s.best_first_streak,lv:[[2,"Warm-up"],[3,"Hot Streak"],[5,"On Fire"],[8,"Unstoppable"],[12,"Inferno"]]},
+  {k:"speed",i:"⚡",u:"fastest guess",low:true,v:s=>s.fastest_guess_ms,lv:[[10000,"Quick Draw"],[6000,"Speedy"],[4000,"Speed Demon"],[2500,"Lightning"],[1500,"Flash"]]},
+  {k:"artist",i:"🎨",u:"perfect rounds as artist",v:s=>s.perfect_rounds,lv:[[1,"Clear Hand"],[5,"Crowd Pleaser"],[15,"Perfect Artist"],[40,"Masterpiece"],[100,"Picasso"]]},
+  {k:"sketchy",i:"✏️",u:"turns drawn",v:s=>s.turns_drawn,lv:[[5,"Doodler"],[25,"Sketchy Pro"],[75,"Illustrator"],[200,"Artisan"],[500,"Grand Master"]]},
+  {k:"champion",i:"🏆",u:"games won",v:s=>s.games_won,lv:[[1,"Winner"],[5,"Champion"],[15,"Dominator"],[40,"Legend"],[100,"Hall of Famer"]]},
+  {k:"regular",i:"🎲",u:"games played",v:s=>s.games_played,lv:[[3,"Newcomer"],[10,"Regular"],[40,"Veteran"],[100,"Devotee"],[250,"Lifer"]]},
+  {k:"roller",i:"💰",u:"best game score",v:s=>s.best_game_score,lv:[[1000,"Big Spender"],[2000,"High Roller"],[3500,"Whale"],[5500,"Tycoon"],[8500,"Mogul"]]},
+  {k:"points",i:"⭐",u:"total points",v:s=>s.total_score,lv:[[2000,"Point Collector"],[10000,"Scorer"],[30000,"Score Machine"],[100000,"Point Hoarder"],[300000,"Point Titan"]]}];
+ const reach=(f,v,t)=>f.low?(v>0&&v<t):v>=t,level=(f,s)=>{const v=+f.v(s)||0;let n=0;f.lv.forEach(([t])=>{if(reach(f,v,t))n++});return n};
+ const fmt=(f,v)=>f.low?(v>0?(v/1000).toFixed(1)+"s":"none yet"):String(v);
  const ZERO={games_played:0,games_won:0,correct_guesses:0,first_guesses:0,best_first_streak:0,perfect_rounds:0,fastest_guess_ms:0,best_game_score:0,turns_drawn:0,total_score:0};
  A.recordGame=async g=>{
-  if(!A.user||!A.sb)return;const s=Object.assign({},ZERO,A.stats||{});
+  if(!A.user||!A.sb)return;const old=Object.assign({},ZERO,A.stats||{}),s=Object.assign({},old);
   s.games_played++;if(g.won)s.games_won++;s.correct_guesses+=g.correct;s.first_guesses+=g.first;
   s.best_first_streak=Math.max(s.best_first_streak,g.bestFirst);s.perfect_rounds+=g.perfect;
   if(g.fastest!=null&&(!s.fastest_guess_ms||g.fastest<s.fastest_guess_ms))s.fastest_guess_ms=g.fastest;
   s.best_game_score=Math.max(s.best_game_score,g.score);s.turns_drawn+=g.drawn;s.total_score+=g.score;s.user_id=A.user.id;A.stats=s;
   try{await A.sb.from("player_stats").upsert(s)}catch(e){}
-  const fresh=ACH.filter(a=>!A.ach.has(a.k)&&a.t(s));
-  if(fresh.length){try{await A.sb.from("achievements").upsert(fresh.map(a=>({user_id:A.user.id,key:a.k})),{onConflict:"user_id,key",ignoreDuplicates:true})}catch(e){}
-   fresh.forEach(a=>{A.ach.add(a.k);A.toast(a.i+" Achievement unlocked: "+a.n)})}
+  const keys=[];
+  FAM.forEach(f=>{const a=level(f,old),b=level(f,s);for(let n=a+1;n<=b;n++){keys.push({user_id:A.user.id,key:f.k+":"+n});A.toast(f.i+" "+f.lv[n-1][1]+" ("+TN[n-1]+") unlocked!")}});
+  if(keys.length){try{await A.sb.from("achievements").upsert(keys,{onConflict:"user_id,key",ignoreDuplicates:true})}catch(e){}}
   renderHome();
  };
  // ---------- render ----------
@@ -40,8 +51,18 @@
   avatarInto($("#homeAv"),A.avatar());$("#homeName").textContent=(A.name()||"Player")+(A.isGuest?" (guest)":"");
   $("#homeStats").textContent=`${s.games_played} games · ${s.games_won} wins · ${s.total_score} pts`;
   const me=$("#meImg");if(A.avatar())me.src=A.avatar();else me.removeAttribute("src");$("#meName").textContent=A.name()||"";
-  $("#ach").replaceChildren(...ACH.map(a=>{const d=document.createElement("div");d.className="achv"+(A.ach.has(a.k)?"":" lock");
-   const b=document.createElement("b");b.textContent=a.i+" "+a.n;const sm=document.createElement("small");sm.textContent=a.d;d.append(b,sm);return d}));
+  $("#ach").replaceChildren(...FAM.map(f=>{const v=+f.v(s)||0,n=level(f,s),max=n===f.lv.length,d=document.createElement("div");
+   d.className="achv"+(n?" t"+n:" lock");
+   const top=document.createElement("div");top.className="at";const ic=document.createElement("span");ic.className="ic";ic.textContent=f.i;
+   const b=document.createElement("b");b.textContent=n?f.lv[n-1][1]:f.lv[0][1];const tb=document.createElement("em");tb.textContent=n?TE[n-1]+" "+TN[n-1]:"Locked";top.append(ic,b,tb);
+   const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("i");
+   const sm=document.createElement("small");
+   if(max){fill.style.width="100%";sm.textContent="Max tier · "+fmt(f,v)+" "+(f.low?"":f.u)}
+   else{const nt=f.lv[n][0],pt=n?f.lv[n-1][0]:(f.low?Math.max(nt*3,nt+10000):0);
+    const pr=f.low?(v>0?Math.max(0,Math.min(1,(pt-v)/(pt-nt))):0):Math.max(0,Math.min(1,(v-pt)/(nt-pt)));
+    fill.style.width=Math.round(pr*100)+"%";
+    sm.textContent=f.low?`${f.u}: ${fmt(f,v)} · next: under ${(nt/1000).toFixed(1)}s`:`${v} / ${nt} ${f.u} → ${TN[n]}`}
+   bar.append(fill);d.append(top,bar,sm);d.title=f.lv.map(([t,nm],i)=>TN[i]+": "+nm+" ("+(f.low?"under "+(t/1000).toFixed(1)+"s":t+" "+f.u)+")").join("\n");return d}));
  }
  // ---------- session ----------
  async function loadAccount(){
@@ -71,7 +92,7 @@
   err("");const email=$("#authEmail").value.trim(),pw=$("#authPw").value,name=$("#authName").value.trim();
   if(!email||!pw)return err("Enter your email and password.");
   if(mode==="login"){const {error}=await A.sb.auth.signInWithPassword({email,password:pw});if(error)err(error.message)}
-  else{if(name.length<2||name.length>14)return err("Display name must be 2–14 characters.");if(pw.length<6)return err("Password must be at least 6 characters.");
+  else{if(name.length<2||name.length>14)return err("Account name must be 2–14 characters.");if(pw.length<6)return err("Password must be at least 6 characters.");
    const {data,error}=await A.sb.auth.signUp({email,password:pw,options:{data:{display_name:name}}});
    if(error)return err(error.message);if(!data.session)err("Check your email to confirm your account, then log in.")}
  };
@@ -94,7 +115,7 @@
  };
  $("#pfSave").onclick=async()=>{
   const name=$("#pfName").value.trim(),pw=$("#pfPw").value;msg("");
-  if(name.length<2||name.length>14)return msg("Display name must be 2–14 characters.");
+  if(name.length<2||name.length>14)return msg("Account name must be 2–14 characters.");
   if(pw&&pw.length<6)return msg("Password must be at least 6 characters.");
   const patch={display_name:name};
   try{

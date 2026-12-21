@@ -43,3 +43,7 @@ Artist: average guess speed + 40 per correct guesser + 60 if everyone guessed + 
 - Clients are trusted: stats and achievements are written by the browser (RLS stops writing *other* people's rows, but a player could fake their own). Room messages carry a sender id that a determined user could spoof. Fine for friends, not for competitive/ranked play.
 - Room codes are the only access control; anyone with the code can join.
 - Free-tier Supabase Realtime has message-rate limits (the client throttles to 30 events/s); keep rooms to ~8 players.
+
+
+## Upgrading an existing Supabase project
+Run these in the SQL editor if you set the project up earlier: `supabase/upgrade-theme-size.sql` (bigger themes) and `supabase/upgrade-game-name.sql` (separate in-game display name).

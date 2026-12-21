@@ -3,6 +3,7 @@ create table if not exists public.profiles(
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'Player' check (char_length(display_name) between 2 and 14),
   avatar_url text,
+  game_name text check (game_name is null or char_length(game_name) between 2 and 14),
   theme_css text check (char_length(theme_css) <= 500000),
   created_at timestamptz not null default now());
 create table if not exists public.player_stats(

@@ -12,7 +12,7 @@
  <div class="box">
   <div class="tabs"><button class="tb on" id="tabLogin" type="button">Log in</button><button class="tb" id="tabSignup" type="button">Sign up</button></div>
   <label>Email<input id="authEmail" type="email" autocomplete="email"></label>
-  <label id="authNameL" hidden>Display name (2–14 characters)<input id="authName" maxlength="14" autocomplete="nickname"></label>
+  <label id="authNameL" hidden>Account name (2–14 characters)<input id="authName" maxlength="14" autocomplete="nickname"></label>
   <label>Password<input id="authPw" type="password" autocomplete="current-password"></label>
   <div id="authErr" role="alert"></div>
   <button class="btn g" id="authGo" type="button">Log in</button>
@@ -38,7 +38,7 @@
  <div class="box">
   <b>In the room</b>
   <div id="roster"></div><div id="note">Friends who join this room code appear here live.</div>
-  <label>Playing as (change it in your profile)<input id="nm" maxlength="14" value="Player" readonly></label>
+  <label>Display name <small>(what other players see)</small><input id="nm" maxlength="14" value="Player" autocomplete="off" spellcheck="false"><small id="acctNote"></small></label>
   <div id="why"></div>
   <div id="hostnote"></div><button class="btn g" id="go" disabled>Start game</button>
   <button class="btn" id="joingame" type="button" hidden>Join game in progress</button>
@@ -79,7 +79,7 @@
 <div class="modal" id="profileModal" hidden><div class="box">
  <h2>Your profile</h2>
  <div class="prow"><div class="avbig" id="pfAv"></div><label>Profile picture<input type="file" id="pfFile" accept="image/*"></label></div>
- <label>Display name<input id="pfName" maxlength="14"></label>
+ <label>Account name <small>(change your in-game display name inside a room)</small><input id="pfName" maxlength="14"></label>
  <label id="pfEmailL" hidden>Email (turns this guest into a full account)<input id="pfEmail" type="email" autocomplete="email"></label>
  <label>New password (leave blank to keep)<input id="pfPw" type="password" autocomplete="new-password"></label>
  <div id="pfMsg" role="status"></div>
@@ -97,5 +97,6 @@
 <script src="config.js"></script>
 <script src="js/accounts.js"></script>
 <script src="js/room-supabase.js"></script>
+<script src="js/words.js"></script>
 <script src="js/game.js"></script>
 </body></html>
