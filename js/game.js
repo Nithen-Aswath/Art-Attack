@@ -235,7 +235,8 @@ $("#f").onsubmit=e=>{e.preventDefault();const t=$("#gi").value.trim();$("#gi").v
 // The host is whoever joined the room first (earliest presence time). Everyone computes the same answer.
 let MYT=Date.now();let bt=null,ready=false;
 const OUT={rds:["rdsO",v=>v],dt:["dtO",v=>v+"s"],pn:["pnO",v=>v],pt:["ptO",v=>v+"s"]};
-function syncOut(){for(const id in OUT)$("#"+OUT[id][0]).textContent=OUT[id][1]($("#"+id).value)}
+// --p (0–1) is the knob position; the value label sits on top of the knob.
+function syncOut(){for(const id in OUT){const e=$("#"+id);$("#"+OUT[id][0]).textContent=OUT[id][1](e.value);e.parentNode.style.setProperty("--p",(e.value-e.min)/(e.max-e.min))}}
 const readSettings=()=>[+$("#rds").value,+$("#dt").value,+$("#pn").value,+$("#pt").value,$("#co").checked?1:0,$("#tm").checked?1:0];
 const isHostNow=()=>{const l=roster();return !!l[0].sameTab};
 const parseWords=t=>[...new Set(String(t||"").split(/[\n,]+/).map(w=>w.toLowerCase().replace(/[^\p{L}\p{N} \-]/gu,"").replace(/\s+/g," ").trim()).filter(w=>w&&w.length<=24))].slice(0,100);

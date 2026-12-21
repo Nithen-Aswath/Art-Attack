@@ -171,7 +171,6 @@ label.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;height:
 #bcur{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #000;box-shadow:0 0 0 1px #fff,inset 0 0 0 1px #fff}
 #bcur::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px;background:#000;border-radius:50%}
 #bszl{white-space:nowrap}
-.rng{display:flex;align-items:center;gap:10px}.rng input{flex:1;min-width:0;padding:0;accent-color:var(--bc)}.rng output{min-width:3ch;text-align:right}
 #cp{grid-template-columns:56px minmax(0,1fr) auto;flex:1 1 520px}
 #csl{grid-template-columns:1fr;gap:1px}
 #swc{display:grid;gap:6px;align-content:center}
@@ -185,7 +184,6 @@ label.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;height:
 @layer base{
 .sets{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sets label{min-width:0}
-.rng output{flex:none;width:4.4ch;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
 #lobby .box textarea,#lobby .box input:not([type=checkbox]):not([type=range]){width:100%;min-width:0;max-width:100%}
 #lobby label>small{display:block;opacity:.75}
 /* swatches: one element, colour is a background layer (no child + overflow clipping, which could drop the colour) */
@@ -202,4 +200,15 @@ label.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;height:
 .achv .at em{font-style:normal;font-size:.8em;border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-pill);padding:0 7px;background:var(--paper);color:var(--bk)}
 .achv .bar{height:9px;border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-pill);background:var(--paper);overflow:hidden}
 .achv .bar i{display:block;height:100%;background:var(--bc);transition:width .3s}
+/* settings sliders: the value is printed on the knob, so nothing sits outside the column */
+:root{--knob:44px;--knob-bg:var(--bk);--knob-text:var(--paper);--track-h:12px}
+.sets label{grid-template-columns:minmax(0,1fr)}
+.rng{position:relative;min-width:0;height:var(--knob)}
+#lobby .rng input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;height:var(--knob);margin:0;padding:0;border:0;border-radius:var(--rad-pill);background:transparent;box-shadow:none;opacity:1;cursor:pointer}
+.rng input::-webkit-slider-runnable-track{height:var(--track-h);border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-pill);background:linear-gradient(90deg,var(--bc) calc(var(--p,0)*100%),var(--paper) 0)}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--knob);height:var(--knob);margin-top:calc((var(--track-h) - var(--knob))/2 - var(--bw-s));border:0;border-radius:var(--rad-round);background:var(--knob-bg)}
+.rng input::-moz-range-track{height:var(--track-h);box-sizing:border-box;border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-pill);background:linear-gradient(90deg,var(--bc) calc(var(--p,0)*100%),var(--paper) 0)}
+.rng input::-moz-range-thumb{width:var(--knob);height:var(--knob);border:0;border-radius:var(--rad-round);background:var(--knob-bg)}
+.rng output{position:absolute;top:50%;left:calc(var(--knob)/2 + var(--p,0)*(100% - var(--knob)));transform:translate(-50%,-50%);pointer-events:none;color:var(--knob-text);font-size:calc(16px*var(--text-scale));line-height:1;white-space:nowrap}
+#lobby .rng input:disabled{cursor:default}.rng:has(input:disabled){opacity:.55}
 }
