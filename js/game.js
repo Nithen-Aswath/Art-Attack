@@ -121,14 +121,23 @@ function table(sc){const rows=[...G.ps].sort((a,b)=>b.delta-a.delta),t=h("table"
   r.append(a,h("td","s",p.parts.map(x=>x[0]+" +"+x[1]).join(" · ")||"No guess"),h("td","n","+"+p.delta));t.append(r)});return t}
 // ---------- client message handling ----------
 function apply(m){
- if(!G&&m.k!=="start"){busy(m.k!=="over");return}
+ if(!G&&m.k!=="start"&&!(m.k==="sync"&&m.to===ME)){busy(m.k!=="over");return}
  switch(m.k){
  case"start":{if(G&&G.phase!=="over")return;
   G={...m,isHost:m.host===ME,round:1,turn:0,phase:"wait",hint:{},len:0,left:m.total,drawerId:null,myWord:null};
   MY={correct:0,first:0,bestFirst:0,fastest:null,perfect:0,drawn:0};G.ps.forEach(p=>Object.assign(p,{score:0,streak:0,fs:0,first:false,guessed:false,delta:0,parts:[]}));
-  $("#lobby").style.display="none";$("#game").style.display="grid";document.body.dataset.screen="game";$("#log").replaceChildren();$("#stop").style.display=G.isHost?"":"none";$("#stop").textContent="Stop game";
+  $("#lobby").style.display="none";$("#game").style.display="grid";document.body.dataset.screen="game";$("#log").replaceChildren();$("#stop").style.display=G.isHost?"":"none";$("#stop").textContent="Stop game";$("#gcodeTxt").textContent=AA.roomCode||"solo";fitBoard();if(G.isHost)pushP();
   say("",`Game on! ${G.ps.length} players, ${G.rounds} rounds.`,"sys");if(G.test)say("","Test mode: a round only ends when the timer runs out or the host clicks End round.","sys");$("#skip").style.display=G.isHost&&G.test?"":"none";renderPlayers();
   if(G.isHost)setTimeout(hTurn,800);break}
+ case"ps":G.ps=m.ps;renderPlayers();if(m.say)say("",m.say,"sys");break;
+ case"sync":{if(m.to!==ME||(G&&G.phase!=="over"))break;
+  G={host:m.host,ps:m.ps,rounds:m.rounds,total:m.total,pn:m.pn,pt:m.pt,test:m.test,isHost:false,round:m.round,turn:0,phase:m.phase,hint:m.hint||{},len:m.len||0,fx:m.fx||{},left:m.left,drawerId:m.drawer,myWord:null,endWord:m.endWord};
+  MY={correct:0,first:0,bestFirst:0,fastest:null,perfect:0,drawn:0};
+  $("#lobby").style.display="none";$("#game").style.display="grid";document.body.dataset.screen="game";$("#log").replaceChildren();$("#stop").style.display="none";$("#skip").style.display="none";$("#gcodeTxt").textContent=AA.roomCode||"solo";
+  ops=[];redraw();setClock();renderHint();setTools();renderPlayers();$("#rd").textContent=`Round ${G.round}/${G.rounds}`;
+  overlay(G.phase==="choose"?h("h2",null,`${nameOf(G.drawerId)} is picking a word`):null);
+  say("",`You rejoined the game with ${(P(ME)||{}).score||0} pts.`,"sys");fitBoard();break}
+ case"sops":if(m.to===ME&&G){ops.push(...(m.ops||[]));redraw()}break;
  case"choose":{G.phase="choose";G.drawerId=m.drawer;G.round=m.round;G.turn=G.ps.findIndex(p=>p.id===m.drawer);G.myWord=null;G.len=0;G.hint={};G.left=G.total;
   ops=[];redraw();merge(m.sc);setClock();renderHint();setTools();$("#rd").textContent=`Round ${G.round}/${G.rounds}`;
   say("",`${nameOf(m.drawer)} is choosing a word…`,"sys");
@@ -225,7 +234,7 @@ function roster(){
 const hostPeer=()=>roster()[0].peer;
 function renderLobby(){
  const l=roster(),me=l.find(p=>p.sameTab);if(me)ME=me.peer;
- const host=l[0],isH=!!host.sameTab,hn=(host.presence&&host.presence.n)||"the host";
+ const host=l[0],isH=!!host.sameTab;$("#joingame").hidden=!(host.presence&&host.presence.g)||!!G||isH;const hn=(host.presence&&host.presence.n)||"the host";
  $("#roster").replaceChildren(...l.map((p,i)=>{const c=h("span","chip"),pa=p.presence&&p.presence.a,a=h("i",null,pa?"":EM[i%8]);if(pa)a.append(avImg(pa));c.append(a,((p.presence&&p.presence.n)||"Player")+(i===0?" 👑":""));return c}));
  ["rds","dt","pn","pt"].forEach((id,i)=>{const e=$("#"+id);e.disabled=!isH;if(!isH&&host.presence&&host.presence.s)e.value=String(host.presence.s[i])});
  const cwe=$("#cw");cwe.disabled=!isH;if(!isH)cwe.value=(host.presence&&host.presence.w)||"";
@@ -237,17 +246,46 @@ function renderLobby(){
  $("#hostnote").textContent=isH?"You're the host. Only you can change settings and start the game.":`${hn} is the host. Only they can change settings and start.`;
 }
 function busy(on){clearTimeout(bt);if(on){bt=setTimeout(()=>busy(false),15000);$("#go").dataset.busy="1"}else delete $("#go").dataset.busy;
- $("#note").textContent=on?"A game is in progress. You can join the next one.":"Friends who join this room code appear here live.";renderLobby()}
-function toLobby(){G=null;ops=[];redraw();overlay(null);$("#game").style.display="none";$("#lobby").style.display="";document.body.dataset.screen="lobby";busy(false)}
-function pushP(){renderLobby();if(R)R.presence({n:$("#nm").value.trim().slice(0,14)||"Player",t:MYT,a:AA.avatar()||"",s:readSettings(),w:isHostNow()?$("#cw").value.slice(0,1500):""}).catch(()=>{})}
+ $("#note").textContent=on?"A game is in progress. Join it (your points are kept if you were playing) or wait for the next one.":"Friends who join this room code appear here live.";renderLobby()}
+function toLobby(){G=null;pushP();ops=[];redraw();overlay(null);$("#game").style.display="none";$("#lobby").style.display="";document.body.dataset.screen="lobby";busy(false)}
+function pushP(){renderLobby();if(R)R.presence({n:$("#nm").value.trim().slice(0,14)||"Player",t:MYT,a:AA.avatar()||"",u:(AA.user&&AA.user.id)||"",g:(G&&G.isHost&&G.phase!=="over")?1:0,s:readSettings(),w:isHostNow()?$("#cw").value.slice(0,1500):""}).catch(()=>{})}
 $("#nm").oninput=()=>{pushP();renderLobby()};["rds","dt","pn","pt","co","tm"].forEach(id=>$("#"+id).onchange=pushP);{let wt;$("#cw").oninput=()=>{clearTimeout(wt);wt=setTimeout(pushP,400)}}
 $("#go").onclick=()=>{
  if(hostPeer()!==ME)return;
- const l=roster(),ps=l.map((p,i)=>({id:p.peer,n:(p.sameTab?$("#nm").value.trim():p.presence&&p.presence.n)||"Player",e:EM[i%8],c:CO[i%8],img:(p.sameTab?AA.avatar():(p.presence&&p.presence.a))||""}));
+ const l=roster(),ps=l.map((p,i)=>({id:p.peer,n:(p.sameTab?$("#nm").value.trim():p.presence&&p.presence.n)||"Player",e:EM[i%8],c:CO[i%8],img:(p.sameTab?AA.avatar():(p.presence&&p.presence.a))||"",u:(p.sameTab?(AA.user&&AA.user.id):(p.presence&&p.presence.u))||""}));
  const pool=buildPool();const test=$("#tm").checked;if((ps.length<2&&!test)||!pool.length)return;
  const m={k:"start",host:ME,ps,rounds:+$("#rds").value,total:+$("#dt").value,pn:+$("#pn").value,pt:+$("#pt").value,pool,test};send("st",m);apply(m);
 };
 const newCode=()=>{const L="ABCDEFGHJKMNPQRSTUVWXYZ";return Array.from({length:4},()=>L[Math.random()*L.length|0]).join("")};
+
+// ---------- join / rejoin a game in progress (host side) ----------
+function hJoin(peer,d){
+ if(!G||G.phase==="over")return;
+ const pr=((R&&R.peers().find(x=>x.peer===peer))||{}).presence||{};
+ const u=String(pr.u||d.u||"").slice(0,64),n=String(pr.n||d.n||"Player").slice(0,14),img=String(pr.a||d.a||"").slice(0,300);
+ let p=u&&G.ps.find(x=>x.u===u);const back=!!p;
+ if(p){p.id=peer;p.gone=false;p.n=n;if(img)p.img=img}
+ else{const i=G.ps.length;p={id:peer,u,n,e:EM[i%8],c:CO[i%8],img,score:0,streak:0,fs:0,first:false,guessed:false,delta:0,parts:[],gone:false};G.ps.push(p)}
+ st({k:"ps",ps:G.ps,say:`${n} ${back?"rejoined with "+p.score+" pts":"joined the game"}.`});
+ send("st",{k:"sync",to:peer,ps:G.ps,rounds:G.rounds,total:G.total,pn:G.pn,pt:G.pt,test:G.test,host:ME,round:G.round,phase:G.phase,drawer:G.drawerId,len:G.len||0,fx:G.fx||{},hint:G.hint||{},left:G.left,endWord:G.phase==="end"?G.endWord:null});
+ let chunk=[],size=0;const fl=()=>{if(chunk.length){send("st",{k:"sops",to:peer,ops:chunk});chunk=[];size=0}};
+ ops.forEach(o=>{const c=o.t==="fill"?o:{...o,p:o.p.map(rd)},sz=JSON.stringify(c).length;if(size+sz>40000)fl();chunk.push(c);size+=sz});fl();
+}
+let jt=null;
+$("#joingame").onclick=()=>{if(!R)return;send("join",{u:(AA.user&&AA.user.id)||"",n:$("#nm").value,a:AA.avatar()||""});AA.toast("Asking to join…");clearTimeout(jt);jt=setTimeout(()=>{if(!G)AA.toast("No response from the host. Try again.")},5000)};
+$("#gcode").onclick=()=>$("#copycode").click();
+// ---------- keep the whole game screen inside the window ----------
+function fitBoard(){
+ const g=$("#game");if(!g||getComputedStyle(g).display==="none")return;
+ const w=$("#wrap"),main=$("#main"),ch=$("#chat"),pl=$("#players");
+ if(innerWidth<=900){w.style.width="";ch.style.height="";pl.style.maxHeight="";return}
+ const top=main.getBoundingClientRect().top+scrollY,used=$("#bar").offsetHeight+$("#tools").offsetHeight+24,avail=innerHeight-top-used-20;
+ const cw=Math.min(main.clientWidth,Math.max(320,Math.floor((avail-6)*800/540)+6));
+ w.style.width=cw+"px";w.style.marginInline="auto";
+ const mh=main.offsetHeight;ch.style.height=mh+"px";pl.style.maxHeight=mh+"px";pl.style.overflow="auto";
+}
+addEventListener("resize",fitBoard);
+if(window.ResizeObserver){const ro=new ResizeObserver(fitBoard);["#bar","#tools"].forEach(q=>ro.observe($(q)))}
 function leaveRoom(){try{R&&R.leave&&R.leave()}catch(e){}R=null;G=null;ready=false;overlay(null);ops=[];redraw();$("#game").style.display="none";AA.show("home")}
 async function enterRoom(code){
  try{R&&R.leave&&R.leave()}catch(e){}
@@ -263,10 +301,11 @@ function bindRoom(){
   if(G.isHost)ch.left.forEach(l=>{const p=P(l.peer);if(p){p.gone=true;renderPlayers();
    if(G.drawerId===p.id){if(G.phase==="draw")hEnd();else if(G.phase==="choose"){G.phase="end";hNext()}}}});
   else if(ch.left.some(l=>l.peer===G.host)&&G.phase!=="over"){const b=h("button","btn g","Back to lobby");b.onclick=toLobby;overlay([h("h2",null,"The host left the game"),b])}});
- R.on("st",m=>{if(m.sameTab)return;const d=m.data||{};const ok=d.k==="start"?(m.peer===d.host&&d.host===hostPeer()):(!G||m.peer===G.host);if(ok)apply(d)});
+ R.on("st",m=>{if(m.sameTab)return;const d=m.data||{};const ok=d.k==="start"?(m.peer===d.host&&d.host===hostPeer()):d.k==="sync"?(m.peer===hostPeer()):(!G||m.peer===G.host);if(ok)apply(d)});
  R.on("ops",m=>{if(m.sameTab||!G)return;const ok=m.peer===G.drawerId;if(ok&&m.data)remoteOp(m.data)});
  R.on("chat",m=>{if(!m.sameTab&&G&&m.peer===G.host)showChat(m.data)});
  R.on("close",m=>{if(!m.sameTab&&G&&m.peer===G.host)showClose(m.data)});
+ R.on("join",m=>{if(!m.sameTab&&G&&G.isHost)hJoin(m.peer,m.data||{})});
  R.on("guess",m=>{if(!m.sameTab&&G&&G.isHost&&m.data&&typeof m.data.t==="string")hGuess(m.peer,m.data.t.slice(0,40))});
  R.on("pick",m=>{if(!m.sameTab&&G&&G.isHost&&m.peer===G.drawerId&&m.data&&G.ch&&G.ch.includes(m.data.w))hPick(m.data.w)});
 }

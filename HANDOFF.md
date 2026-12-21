@@ -26,6 +26,15 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 - **Stylus pressure:** points are `[x,y,q]` (q = pressure 0–100) for `pointerType==="pen"` strokes when `#prs` is checked; `#prsl` appears once a pen is seen. `drawOp` uses per-segment widths (`pf(q)=.15+.85q`); semi-transparent pressure strokes are drawn on an offscreen layer then composited with alpha. Uses `getCoalescedEvents` with 1.2px thinning. Mouse/touch strokes unchanged (2-element points).
 - **Guest play:** `signInAnonymously` with display name in metadata (needs "Allow anonymous sign-ins" in Supabase). Guests get profile/stats like anyone; profile modal lets them upgrade via `updateUser({email,password})`; signing out warns that the guest account is lost. `A.isGuest` in accounts.js.
 
+## Added in latest message
+- **Connection diagnostics:** `accounts.js` now validates `SUPABASE_URL` shape on boot, pings `/auth/v1/health`, and turns any fetch/network error into a clear message (wrong URL, paused project, blocker/VPN). The user hit "NetworkError when attempting to fetch resource." on the login screen: the shipped `config.js` is still the placeholder, so their deployed copy has a URL that's unreachable (typo/dashboard URL, paused free-tier project, or blocked supabase.co). Root cause not yet confirmed; needs the actual URL host.
+
+## Added in latest message (message 7)
+- **Game screen fits the window** (no more zooming out): compact CSS block at the end of `styles/default.css` (smaller top bar/bar/colour picker, 2-column HSV sliders) + `fitBoard()` in `game.js` sizes `#wrap` so top bar + `#bar` + board + `#tools` fit `innerHeight` (>900px wide only; also sets `#chat` height / `#players` max-height to match `#main`). Re-run on resize and via ResizeObserver on `#bar`/`#tools`. Checked in headless Chromium at 1280x720, 1366x768, 1536x864, 1920x1080: document height == viewport height.
+- **Room code in the game bar:** `#gcode` button ("Room ABCD 📋", copies invite link) sits next to End round / Stop game; text set from `AA.roomCode` on start/sync.
+- **Join / rejoin a game in progress:** presence now carries `u` (Supabase user id) and `g` (1 while the host's game runs). Lobby shows `#joingame` ("Join game in progress") when the host presence has `g`. Click sends topic `join` (added to `TOPICS` in `room-supabase.js`); host `hJoin()` matches `u` to an existing player (restores id/score/streak, un-gones them) or appends a new 0-point player, broadcasts `st {k:"ps"}` (new player list) and sends the joiner `st {k:"sync",to}` (config, players, round, phase, drawer, hint, time left, end word) plus chunked `st {k:"sops",to}` (current strokes, ≤40 KB per message). Joiner `apply("sync")` builds `G` as a non-host and shows the game screen. Host leaving still ends the game for others. Verified with a two-page BroadcastChannel fake room: score 518 kept after disconnect+rejoin, strokes redrawn.
+- Edge: if the *drawer* reconnects before the host sees them leave, they come back as a guesser for that turn.
+
 ## Not done / caveats
 - **Not tested against a live Supabase project** (no network/keys here). Only `node --check` syntax checks and an id cross-check were run. First thing to do after setup: two browsers, one room code.
 - Stats/achievements and room sender ids are client-trusted (see README).
@@ -37,5 +46,10 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 7: fit game screen to window, room code in bar, join/rejoin game in progress (see above).
+- Message 6: login now reaches Supabase but returns "Invalid path specified in request URL" = `SUPABASE_URL` in `config.js` has an extra path or trailing slash (e.g. `/rest/v1/`). Fix: URL must be only `https://<ref>.supabase.co`. `accounts.js` now normalises it to its origin (needs pushing).
+- Message 5: user pushed `config.js` to GitHub (commit d7cbf12 on main, succeeded; CRLF warning harmless). `HANDOFF.md` and `js/accounts.js` (diagnostics) still local/unpushed. Network error not yet re-tested after redeploy.
+- Message 4: user asked how to push only `config.js` to GitHub (answered with git commands; no code change).
+- Message 3: network-error diagnostics (see above). Handoff updated.
 - Message 2 (this one): stylus pressure + guest login (see above). Docs updated.
 - Message 1: split single-file artifact into a deployable project; added Supabase accounts/profile, realtime adapter, theme upload + THEMING.md, achievements, first-guess streak + perfect-artist scoring, icon tool buttons.

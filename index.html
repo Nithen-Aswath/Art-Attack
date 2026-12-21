@@ -44,12 +44,13 @@
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tm" style="width:22px;height:22px;padding:0;flex:none"> Test mode (start without other players)</label>
   <div id="why"></div>
   <div id="hostnote" style="font-size:19px"></div><button class="btn g" id="go" disabled>Start game</button>
+  <button class="btn" id="joingame" type="button" hidden>Join game in progress</button>
  </div>
 </section>
 <section id="game">
  <aside class="box" id="players"></aside>
  <div id="main">
-  <div class="box" id="bar"><div id="clock"><span id="ct">0</span><div id="cb"></div></div><div id="hint"></div><div id="rd"></div><button class="btn" id="skip" style="display:none;padding:6px 12px;background:var(--bl)">End round</button><button class="btn" id="stop" style="display:none;padding:6px 12px;background:var(--rd)">Stop game</button></div>
+  <div class="box" id="bar"><div id="clock"><span id="ct">0</span><div id="cb"></div></div><div id="hint"></div><div id="rd"></div><button class="tb" id="gcode" type="button" title="Copy invite link">Room <b id="gcodeTxt"></b> 📋</button><button class="btn" id="skip" style="display:none;padding:6px 12px;background:var(--bl)">End round</button><button class="btn" id="stop" style="display:none;padding:6px 12px;background:var(--rd)">Stop game</button></div>
   <div id="wrap"><canvas id="cv" width="800" height="540"></canvas><div class="ov" id="ov"></div></div>
   <div class="box" id="tools">
    <div id="cp"><div id="cprev" title="Current colour"><i></i></div><div id="csl">

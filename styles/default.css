@@ -107,3 +107,35 @@ h2,#clock,.lt,#rd,.pod div,td.n,.choices .btn{font-family:var(--font-display)}
 #roomline{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #prsl{display:flex;gap:8px;align-items:center;font-size:19px}#prsl input{width:22px;height:22px;padding:0}
 .gst{display:flex;gap:8px;align-items:center;border-top:var(--bw) dashed var(--bk);padding-top:12px}.gst input{flex:1;min-width:0}
+
+/* ---- compact game screen: whole board + tools fit in the window (no zooming out) ---- */
+body[data-screen=game] .top{padding:4px 12px}
+body[data-screen=game] .top .tb{padding:2px 9px;font-size:18px}
+#game{padding:4px 8px 8px}
+#bar{padding:6px 10px;gap:8px}
+#clock{width:72px;font-size:30px}
+#clock div{height:6px}
+#hint small{margin-bottom:0;font-size:17px;line-height:1.1}
+#hint .lt{height:34px;font-size:22px}
+#rd{font-size:26px;min-width:90px}
+#bar .btn,#gcode{padding:3px 10px;font-size:20px}
+#gcode{order:3;background:var(--paper);color:var(--bk)}
+#tools{gap:6px 10px;padding:6px 10px}
+#cp{grid-template-columns:56px 1fr;gap:3px 12px;flex:1 1 320px}
+#cprev{width:56px;height:56px}
+#csl{gap:1px}
+#rec button{width:24px;height:24px}
+#tools .tb{padding:3px 8px}
+#tools .tb svg{width:22px;height:22px}
+#players{overflow:auto}
+#hint{flex:1 1 240px;order:2}
+#rd{order:3;margin-left:0;min-width:0;font-size:24px;white-space:nowrap}
+#gcode,#skip,#stop{order:4}
+#csl{grid-template-columns:1fr 1fr;gap:2px 14px}
+.cr{grid-template-columns:16px 1fr 38px;gap:5px}
+.cr output{font-size:.7em}
+#cp{flex:1 1 380px;grid-template-columns:56px 1fr}
+#cprev{height:60px;width:56px}
+#sz{width:96px}
+#cp{flex:1 1 330px}
+#sz{width:64px}

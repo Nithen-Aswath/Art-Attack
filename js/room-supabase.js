@@ -2,7 +2,7 @@
 // on top of a Supabase Realtime channel (broadcast + presence). One channel per room code.
 (function(){
  const A=window.AA=window.AA||{};
- const TOPICS=["st","guess","pick","ops","chat","close"];
+ const TOPICS=["st","guess","pick","ops","chat","close","join"];
  A.room=function(code){
   return new Promise((resolve,reject)=>{
    if(!A.sb)return reject(new Error("Supabase is not configured"));
