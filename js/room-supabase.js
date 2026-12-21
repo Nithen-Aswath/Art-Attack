@@ -7,7 +7,7 @@
   return new Promise((resolve,reject)=>{
    if(!A.sb)return reject(new Error("Supabase is not configured"));
    const me=((A.user&&A.user.id)||"guest")+":"+Math.random().toString(36).slice(2,8);
-   const ch=A.sb.channel("art-attack:"+code,{config:{broadcast:{self:false},presence:{key:me}}});
+   const ch=A.sb.channel("art-attack:"+code,{config:{broadcast:{self:false},presence:{key:me,enabled:true}}});
    let syncRes;const syncP=new Promise(x=>{syncRes=x});const handlers={},peerCbs=[];let mine={},prev=[],done=false;
    const snap=()=>{const st=ch.presenceState(),out=[];
     for(const k in st){const m=st[k][st[k].length-1]||{};const pr=Object.assign({},m);delete pr.presence_ref;
