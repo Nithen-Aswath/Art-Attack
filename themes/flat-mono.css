@@ -1,0 +1,6 @@
+/* theme: Flat Mono (variables only) */
+:root{--bg:#f4f4f2;--paper:#fff;--bk:#222;--on:#222;--ovl:#f4f4f2f2;--tile:none;
+--pk:#ddd;--mt:#cfe8dc;--bl:#d6e0f0;--or:#eee;--lv:#eee;--lm:#e2efd0;--rd:#f0b8b8;
+--bw:1px;--bc:#999;--rad:0px;--rad-s:0px;--rad-pill:0px;--rad-round:0px;--sh-x:0px;--sh-y:0px;--tilt:0;
+--font-body:system-ui,sans-serif;--font-display:ui-monospace,monospace;--font-logo:ui-monospace,monospace;--text-scale:.82;
+--p1:#ddd;--p2:#ccc;--p3:#bbb;--p4:#eee;--p5:#d5d5d5;--p6:#c5c5c5;--p7:#e5e5e5;--p8:#b5b5b5}

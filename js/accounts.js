@@ -116,7 +116,7 @@
  const STR=`"((?:\\\\.|[^"\\\\])*)"|'((?:\\\\.|[^'\\\\])*)'`;
  const IMPORT=new RegExp(`@import\\s+(?:url\\(\\s*)?(?:${STR}|([^\\s;)'"]+))[^;"']*;`,"gi"),URLF=new RegExp(`url\\(\\s*(?:${STR}|([^)'"]*?))\\s*\\)`,"gi");
  const okFont=u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//i.test(u),okUrl=u=>/^data:(image|font)\//i.test(u)||okFont(u);
- A.sanitizeCss=t=>String(t||"").slice(0,100000).replace(/<\/?style[^>]*>/gi,"")
+ A.sanitizeCss=t=>String(t||"").slice(0,500000).replace(/<\/?style[^>]*>/gi,"")
   .replace(IMPORT,(m,a,b,c)=>okFont(a||b||c||"")?m:"")
   .replace(URLF,(m,a,b,c)=>okUrl(a||b||c||"")?m:"none")
   .replace(/expression\s*\(|behavior\s*:|-moz-binding|javascript:/gi,"");
@@ -124,15 +124,25 @@
  A.setTheme=(css,save=true)=>{
   const c=A.sanitizeCss(css);$("#user-theme").textContent=c;
   if(save){try{c?localStorage.setItem(TK,c):localStorage.removeItem(TK)}catch(e){}
-   if(A.user&&A.sb&&A.profile){A.sb.from("profiles").update({theme_css:c.length<=60000?(c||null):null}).eq("id",A.user.id).then(()=>{})}}
+   if(A.user&&A.sb&&A.profile){const put=v=>A.sb.from("profiles").update({theme_css:v}).eq("id",A.user.id);
+    // if the database refuses it, clear the old saved theme so it can't override this one at next login
+    put(c||null).then(r=>{if(r.error)put(null).then(()=>{})})}}
   return c;
  };
  const TPL=`/* theme: My Theme */
-/* Only variables are needed for a basic theme. See THEMING.md for everything you can override. */
-:root{--bg:#eadfb4;--paper:#fff;--bk:#111;--on:#111;--hl:#ffe66d;--ovl:#eadfb4f2;--dis:#eee;--priv:#e5e7eb;--err:#b3261e;
+/* Every setting, at its default. Change what you like and delete the rest. Any CSS rule also works: see THEMING.md. */
+:root{
+/* colours */--bg:#eadfb4;--paper:#fff;--bk:#111;--on:#111;--hl:#ffe66d;--ovl:#eadfb4f2;--dis:#eee;--priv:#e5e7eb;--err:#b3261e;
 --pk:#ff6bb5;--mt:#5eead4;--bl:#6ea8ff;--or:#ff9f43;--lv:#c4b5fd;--lm:#b6f23a;--rd:#ff5252;--tile:none;
---font-body:'Patrick Hand',system-ui,sans-serif;--font-display:'Caveat Brush',system-ui,sans-serif;--font-logo:'Bricolage Grotesque',system-ui,sans-serif;
---bw:3px;--rad:12px;--rad-s:10px;--sh:5px 5px 0 var(--bk);--sh-s:4px 4px 0 var(--bk)}
+/* shape */--bw:3px;--bw-s:calc(var(--bw)*2/3);--bs:solid;--bc:var(--bk);
+--rad:12px;--rad-s:10px;--rad-xs:calc(var(--rad-s)*.8);--rad-thumb:calc(var(--rad-s)*.7);--rad-xxs:calc(var(--rad-s)*.6);--rad-pill:99px;--rad-round:50%;
+/* shadow */--sh-x:1px;--sh-y:1px;--sh-blur:0px;--sh-c:var(--bk);--tilt:1;
+--sh-board:calc(7*var(--sh-x)) calc(7*var(--sh-y)) var(--sh-blur) var(--sh-c);--sh-lg:calc(6*var(--sh-x)) calc(6*var(--sh-y)) var(--sh-blur) var(--sh-c);--sh:calc(5*var(--sh-x)) calc(5*var(--sh-y)) var(--sh-blur) var(--sh-c);--sh-s:calc(4*var(--sh-x)) calc(4*var(--sh-y)) var(--sh-blur) var(--sh-c);--sh-xs:calc(3*var(--sh-x)) calc(3*var(--sh-y)) var(--sh-blur) var(--sh-c);--sh-xxs:calc(2*var(--sh-x)) calc(2*var(--sh-y)) var(--sh-blur) var(--sh-c);
+/* type */--font-body:'Patrick Hand','Comic Sans MS',cursive,system-ui,sans-serif;--font-display:'Caveat Brush','Patrick Hand',cursive,system-ui,sans-serif;--font-logo:'Bricolage Grotesque',system-ui,sans-serif;--text-scale:1;--lh:1.3;--fw:400;--fw-strong:700;--fw-logo:800;
+/* background */--tile-size:120px 120px;--tile-pos:0 0;--tile-repeat:repeat;--tile-attach:scroll;
+/* surfaces */--panel-bg:var(--paper);--input-bg:var(--paper);--tool-bg:var(--paper);--tool-on-bg:var(--lv);--btn-bg:var(--pk);--btn-ok-bg:var(--mt);--btn-alt-bg:var(--bl);--logo-bg:var(--pk);--word-bg:var(--mt);--chip-bg:var(--lm);--bar-bg:var(--or);--chat-bg:var(--lv);--board-border:var(--bc);--thumb-bg:#fff;
+/* player colours */--p1:#ffe66d;--p2:#ff6bb5;--p3:#5eead4;--p4:#6ea8ff;--p5:#ff9f43;--p6:#c4b5fd;--p7:#b6f23a;--p8:#ff8a8a;
+/* layout */--page-w:980px;--col-gap:22px;--game-w:1760px;--players-w:210px;--chat-w:300px}
 :root[data-theme=dark]{--bg:#1b1a22;--paper:#2b2a35;--bk:#efece2;--ovl:#1b1a22f2;--dis:#3a3946;--priv:#3a3946;--err:#ff8a80}
 `;
  $("#styleBtn").onclick=()=>{$("#stMsg").textContent="";$("#styleModal").hidden=false};

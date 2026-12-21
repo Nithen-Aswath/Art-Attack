@@ -45,6 +45,12 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 - **Home:** two columns (profile/join/create | achievements). **Lobby:** two columns (In the room + name/Start | Room settings, dropdowns 2x2 in `.sets`). Single column under 760px. Wrapper class `.cols`.
 - Checked in headless Chromium (file://, no Supabase) at 1280 and 390 wide.
 
+## Added in message 12
+- **Theming tokens:** borders, corners, shadows, type scale/weights, background tiling, component colours, player colours (`CO` in game.js is now `var(--p1..p8)`), tilt and layout widths are variables at the top of the `@layer base` in `default.css`. Former inline styles in index.html moved into CSS. Default look verified pixel-identical (12 screenshots, headless Chromium). Pastel theme now applies its 2px border/radius to more elements. Keep new CSS on tokens.
+- Theme limit raised to 500,000 chars; existing Supabase projects need `supabase/upgrade-theme-size.sql` run once (until then, themes over 60,000 stay on that device only).
+- New `themes/flat-mono.css` (variables-only reskin). Style dialog template lists every setting.
+- Still fixed by design: white drawing canvas, font/image hosts restriction (Google Fonts or data: only). Minor pre-existing: hidden toast peeks at the bottom edge.
+
 ## Not done / caveats
 - **Not tested against a live Supabase project** (no network/keys here). Only `node --check` syntax checks and an id cross-check were run. First thing to do after setup: two browsers, one room code.
 - Stats/achievements and room sender ids are client-trusted (see README).
@@ -56,6 +62,8 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 12: maximised theming flexibility (see above). Needs commit/push and the SQL upgrade.
+- Message 11: user asked how flexible theming is (answered, no code change). Full reskins work via selectors; variables alone are partial because many borders/radii/shadows in default.css are hardcoded. Offered to move them to tokens.
 - Message 10: theme upload fix, two-column home and lobby (see above). Needs commit/push.
 - Message 9: chat fit hardening, default colour red (S/V max), email-confirmation answer (dashboard setting).
 - Message 8: user got "fatal: not a git repository" running git in the wrong folder (new unzipped copy has no `.git`). Repo is `github.com/Nithen-Aswath/Art-Attack` (local clone was `~/Downloads/art-attack`). Told them to copy the new files over the existing clone, or re-clone, then commit/push.

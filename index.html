@@ -40,7 +40,7 @@
   <div id="roster"></div><div id="note">Friends who join this room code appear here live.</div>
   <label>Playing as (change it in your profile)<input id="nm" maxlength="14" value="Player" readonly></label>
   <div id="why"></div>
-  <div id="hostnote" style="font-size:19px"></div><button class="btn g" id="go" disabled>Start game</button>
+  <div id="hostnote"></div><button class="btn g" id="go" disabled>Start game</button>
   <button class="btn" id="joingame" type="button" hidden>Join game in progress</button>
  </div>
  <div class="box">
@@ -52,15 +52,15 @@
   <label>Time to pick a word<select id="pt"><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label>
   </div>
   <label>Custom words<textarea id="cw" maxlength="1500" placeholder="One per line or separated by commas, e.g. chess club, tacos, moon landing"></textarea></label>
-  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="co" style="width:22px;height:22px;padding:0;flex:none"> Use only custom words</label>
-  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tm" style="width:22px;height:22px;padding:0;flex:none"> Test mode (start without other players)</label>
+  <label class="chk"><input type="checkbox" id="co"> Use only custom words</label>
+  <label class="chk"><input type="checkbox" id="tm"> Test mode (start without other players)</label>
  </div>
  </div>
 </section>
 <section id="game">
  <aside class="box" id="players"></aside>
  <div id="main">
-  <div class="box" id="bar"><div id="clock"><span id="ct">0</span><div id="cb"></div></div><div id="hint"></div><div id="rd"></div><button class="tb" id="gcode" type="button" title="Copy invite link">Room <b id="gcodeTxt"></b> 📋</button><button class="btn" id="skip" style="display:none;padding:6px 12px;background:var(--bl)">End round</button><button class="btn" id="stop" style="display:none;padding:6px 12px;background:var(--rd)">Stop game</button></div>
+  <div class="box" id="bar"><div id="clock"><span id="ct">0</span><div id="cb"></div></div><div id="hint"></div><div id="rd"></div><button class="tb" id="gcode" type="button" title="Copy invite link">Room <b id="gcodeTxt"></b> 📋</button><button class="btn" id="skip" style="display:none">End round</button><button class="btn" id="stop" style="display:none">Stop game</button></div>
   <div id="wrap"><canvas id="cv" width="800" height="540"></canvas><div class="ov" id="ov"></div></div>
   <div class="box" id="tools">
    <div id="cp"><div id="cprev" title="Current colour"><i></i></div><div id="csl">
@@ -74,7 +74,7 @@
    <button class="tb" id="undo">Undo</button><button class="tb" id="clr">Clear</button>
   </div>
  </div>
- <aside class="box" id="chat"><div id="log"></div><form id="f"><input id="gi" autocomplete="off" placeholder="Type your guess" maxlength="40"><button class="btn g" style="padding:6px 12px">Send</button></form></aside>
+ <aside class="box" id="chat"><div id="log"></div><form id="f"><input id="gi" autocomplete="off" placeholder="Type your guess" maxlength="40"><button class="btn g">Send</button></form></aside>
 </section>
 <div class="modal" id="profileModal" hidden><div class="box">
  <h2>Your profile</h2>

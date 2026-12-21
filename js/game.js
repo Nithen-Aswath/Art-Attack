@@ -7,7 +7,7 @@ const set=(x,save)=>{r.dataset.theme=x;b.textContent=x==="dark"?"☀️ Light mo
 set(t);b.onclick=()=>set(r.dataset.theme==="dark"?"light":"dark",1)})();
 const h=(t,c,x,css)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(css)e.style.cssText=css;return e};
 const WORDS="apple,bicycle,volcano,penguin,guitar,rainbow,castle,pizza,rocket,octopus,lighthouse,umbrella,snowman,dragon,camera,cactus,robot,bridge,pyramid,butterfly,telescope,sandwich,tornado,mermaid,skateboard,jellyfish,windmill,scarecrow,teapot,hammock,anchor,balloon,campfire,dinosaur,elephant,fireworks,giraffe,helicopter,igloo,kangaroo,ladder,mountain,notebook,owl,parachute,quilt,sailboat,treasure,unicorn,vampire,waterfall,zebra,popcorn,spider,toothbrush,submarine,crown,pirate,cupcake,compass".split(",");
-const EM=["🦉","🦊","🐙","🐸","🐼","🦄","🐯","🦖"],CO=["#ffe66d","#ff6bb5","#5eead4","#6ea8ff","#ff9f43","#c4b5fd","#b6f23a","#ff8a8a"];
+const EM=["🦉","🦊","🐙","🐸","🐼","🦄","🐯","🦖"],CO=["var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)","var(--p7)","var(--p8)"];
 let R=null,ME="me",G=null,col="#ff0000ff",tool="pen",ops=[],cur=null,pend=[],ft=null;
 const cv=$("#cv"),cx=cv.getContext("2d");
 const send=(t,d)=>{if(R)R.emit(t,d).catch(()=>{})};
