@@ -112,9 +112,13 @@
   delete b.dataset.arm;b.textContent="Sign out";$("#profileModal").hidden=true;await A.sb.auth.signOut()};
  // ---------- themes ----------
  const TK="aa-style";
+ // Each url/@import target is read as a whole (quoted or not): Google Fonts URLs contain ";" and data: URLs can contain ")".
+ const STR=`"((?:\\\\.|[^"\\\\])*)"|'((?:\\\\.|[^'\\\\])*)'`;
+ const IMPORT=new RegExp(`@import\\s+(?:url\\(\\s*)?(?:${STR}|([^\\s;)'"]+))[^;"']*;`,"gi"),URLF=new RegExp(`url\\(\\s*(?:${STR}|([^)'"]*?))\\s*\\)`,"gi");
+ const okFont=u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//i.test(u),okUrl=u=>/^data:(image|font)\//i.test(u)||okFont(u);
  A.sanitizeCss=t=>String(t||"").slice(0,100000).replace(/<\/?style[^>]*>/gi,"")
-  .replace(/@import\s+(?:url\()?\s*['"]?(?!https:\/\/fonts\.googleapis\.com\/)[^;]*;/gi,"")
-  .replace(/url\(\s*(['"]?)(?!data:(image|font)\/|https:\/\/fonts\.(gstatic|googleapis)\.com\/)[^)]*\)/gi,"none")
+  .replace(IMPORT,(m,a,b,c)=>okFont(a||b||c||"")?m:"")
+  .replace(URLF,(m,a,b,c)=>okUrl(a||b||c||"")?m:"none")
   .replace(/expression\s*\(|behavior\s*:|-moz-binding|javascript:/gi,"");
  const tname=c=>{const m=/\/\*\s*theme:\s*([^*\n]+)/i.exec(c);return m?m[1].trim():"Custom theme"};
  A.setTheme=(css,save=true)=>{
@@ -136,9 +140,10 @@
  $("#stReset").onclick=()=>{A.setTheme("");$("#stMsg").textContent="Back to the default Neo-brutalism style."};
  $("#stTpl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([TPL],{type:"text/css"}));a.download="my-theme.css";a.click()};
  $("#stFile").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;const t=await f.text();
+  const f=e.target.files[0];if(!f)return;const t=await f.text();e.target.value=""; // lets the same file be picked again after editing
   if(!/[{]/.test(t))return $("#stMsg").textContent="That doesn't look like a CSS file.";
-  A.setTheme(t);$("#stMsg").textContent=`Applied: ${tname(t)} (${Math.round(t.length/1024)} KB)`;
+  A.setTheme(t);const n=$("#user-theme").sheet.cssRules.length;
+  $("#stMsg").textContent=n?`Applied: ${tname(t)} (${Math.round(t.length/1024)} KB)`:"No usable CSS rules in that file, so nothing changed.";
  };
  // ---------- boot ----------
  try{const t=localStorage.getItem(TK);if(t)A.setTheme(t,false)}catch(e){}

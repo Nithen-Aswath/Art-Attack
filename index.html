@@ -21,30 +21,40 @@
 </section>
 <section id="home" hidden>
  <div class="logo">Art Attack</div>
+ <div class="cols">
  <div class="box">
   <div class="prow"><div class="avbig" id="homeAv"></div><div><b id="homeName"></b><div id="homeStats"></div><button class="tb" id="editProfile" type="button">Edit profile</button></div></div>
   <label>Room code<input id="rcode" maxlength="8" placeholder="e.g. KQTM" autocomplete="off"></label>
   <div class="prow"><button class="btn g" id="joinroom" type="button">Join room</button><button class="btn" id="mkroom" type="button">Create room</button></div>
   <button class="tb" id="solo" type="button">Practice solo (test mode)</button>
-  <div><b>Achievements</b><div id="ach" style="margin-top:6px"></div></div>
+ </div>
+ <div class="box"><b>Achievements</b><div id="ach"></div></div>
  </div>
 </section>
 <section id="lobby" style="display:none">
  <div class="logo">Art Attack</div>
  <div id="roomline">Room <b id="roomcode"></b> <button class="tb" id="copycode" type="button">Copy invite link</button> <button class="tb" id="leave" type="button">Leave</button></div>
+ <div class="cols">
  <div class="box">
+  <b>In the room</b>
+  <div id="roster"></div><div id="note">Friends who join this room code appear here live.</div>
   <label>Playing as (change it in your profile)<input id="nm" maxlength="14" value="Player" readonly></label>
-  <div><b>In the room</b><div id="roster" style="margin-top:6px"></div><div id="note" style="margin-top:6px">Friends who join this room code appear here live.</div></div>
+  <div id="why"></div>
+  <div id="hostnote" style="font-size:19px"></div><button class="btn g" id="go" disabled>Start game</button>
+  <button class="btn" id="joingame" type="button" hidden>Join game in progress</button>
+ </div>
+ <div class="box">
+  <b>Room settings</b>
+  <div class="sets">
   <label>Rounds<select id="rds"><option>2</option><option selected>3</option><option>4</option></select></label>
   <label>Drawing time<select id="dt"><option value="45">45 seconds</option><option value="75" selected>75 seconds</option><option value="100">100 seconds</option></select></label>
   <label>Word options as artist<select id="pn"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
   <label>Time to pick a word<select id="pt"><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label>
+  </div>
   <label>Custom words<textarea id="cw" maxlength="1500" placeholder="One per line or separated by commas, e.g. chess club, tacos, moon landing"></textarea></label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="co" style="width:22px;height:22px;padding:0;flex:none"> Use only custom words</label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tm" style="width:22px;height:22px;padding:0;flex:none"> Test mode (start without other players)</label>
-  <div id="why"></div>
-  <div id="hostnote" style="font-size:19px"></div><button class="btn g" id="go" disabled>Start game</button>
-  <button class="btn" id="joingame" type="button" hidden>Join game in progress</button>
+ </div>
  </div>
 </section>
 <section id="game">

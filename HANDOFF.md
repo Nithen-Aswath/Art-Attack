@@ -40,6 +40,11 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 - Default colour is now pure red: `hsv={h:0,s:100,v:100,a:100}`, `col="#ff0000ff"`, slider HTML defaults 100/100.
 - Email confirmation: code already logs the user straight in when Supabase returns a session (`signUp` in accounts.js). It is a **Supabase dashboard setting**: Authentication → Sign In / Providers → Email → turn off "Confirm email" (also consider turning off "Secure email change" so guest→account upgrades don't need email confirmation).
 
+## Added in message 10
+- **Theme upload fix:** all of `styles/default.css` is now inside `@layer base`, so uploaded (unlayered) theme rules always win, including over `#id` rules and dark-mode colours. `A.sanitizeCss` rewritten for `url()`/`@import`: it used to replace quoted `data:`/Google Fonts URLs with `none` and cut Google Fonts imports at `;`, which could swallow the next rule. Style dialog now reports "No usable CSS rules" and allows re-picking the same file. User's own theme file not seen; if still broken, ask for it.
+- **Home:** two columns (profile/join/create | achievements). **Lobby:** two columns (In the room + name/Start | Room settings, dropdowns 2x2 in `.sets`). Single column under 760px. Wrapper class `.cols`.
+- Checked in headless Chromium (file://, no Supabase) at 1280 and 390 wide.
+
 ## Not done / caveats
 - **Not tested against a live Supabase project** (no network/keys here). Only `node --check` syntax checks and an id cross-check were run. First thing to do after setup: two browsers, one room code.
 - Stats/achievements and room sender ids are client-trusted (see README).
@@ -51,6 +56,7 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 10: theme upload fix, two-column home and lobby (see above). Needs commit/push.
 - Message 9: chat fit hardening, default colour red (S/V max), email-confirmation answer (dashboard setting).
 - Message 8: user got "fatal: not a git repository" running git in the wrong folder (new unzipped copy has no `.git`). Repo is `github.com/Nithen-Aswath/Art-Attack` (local clone was `~/Downloads/art-attack`). Told them to copy the new files over the existing clone, or re-clone, then commit/push.
 - Message 7: fit game screen to window, room code in bar, join/rejoin game in progress (see above).
