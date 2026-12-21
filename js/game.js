@@ -8,7 +8,7 @@ set(t);b.onclick=()=>set(r.dataset.theme==="dark"?"light":"dark",1)})();
 const h=(t,c,x,css)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(css)e.style.cssText=css;return e};
 const WORDS="apple,bicycle,volcano,penguin,guitar,rainbow,castle,pizza,rocket,octopus,lighthouse,umbrella,snowman,dragon,camera,cactus,robot,bridge,pyramid,butterfly,telescope,sandwich,tornado,mermaid,skateboard,jellyfish,windmill,scarecrow,teapot,hammock,anchor,balloon,campfire,dinosaur,elephant,fireworks,giraffe,helicopter,igloo,kangaroo,ladder,mountain,notebook,owl,parachute,quilt,sailboat,treasure,unicorn,vampire,waterfall,zebra,popcorn,spider,toothbrush,submarine,crown,pirate,cupcake,compass".split(",");
 const EM=["🦉","🦊","🐙","🐸","🐼","🦄","🐯","🦖"],CO=["#ffe66d","#ff6bb5","#5eead4","#6ea8ff","#ff9f43","#c4b5fd","#b6f23a","#ff8a8a"];
-let R=null,ME="me",G=null,col="#111111ff",tool="pen",ops=[],cur=null,pend=[],ft=null;
+let R=null,ME="me",G=null,col="#ff0000ff",tool="pen",ops=[],cur=null,pend=[],ft=null;
 const cv=$("#cv"),cx=cv.getContext("2d");
 const send=(t,d)=>{if(R)R.emit(t,d).catch(()=>{})};
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],rd=p=>p.length>2?[Math.round(p[0]),Math.round(p[1]),p[2]]:[Math.round(p[0]),Math.round(p[1])];
@@ -66,7 +66,7 @@ function remoteOp(d){
  else if(d.a==="c"){ops=[];redraw()}
 }
 // ---------- colour picker (HSV + opacity, recent swatches) ----------
-let hsv={h:0,s:0,v:7,a:100},recent=[];const RK="aa-recent",SEED=["#111111ff","#ffffffff","#ff5252ff","#ff9f43ff","#ffe66dff","#2fa84fff","#3a6df0ff","#a0449eff"];
+let hsv={h:0,s:100,v:100,a:100},recent=[];const RK="aa-recent",SEED=["#111111ff","#ffffffff","#ff5252ff","#ff9f43ff","#ffe66dff","#2fa84fff","#3a6df0ff","#a0449eff"];
 try{recent=JSON.parse(localStorage.getItem(RK)||"[]")}catch(e){}
 if(!Array.isArray(recent)||!recent.length)recent=SEED.slice();
 recent=recent.filter(x=>/^#[0-9a-f]{8}$/i.test(x)).slice(0,14);
@@ -282,7 +282,7 @@ function fitBoard(){
  const top=main.getBoundingClientRect().top+scrollY,used=$("#bar").offsetHeight+$("#tools").offsetHeight+24,avail=innerHeight-top-used-20;
  const cw=Math.min(main.clientWidth,Math.max(320,Math.floor((avail-6)*800/540)+6));
  w.style.width=cw+"px";w.style.marginInline="auto";
- const mh=main.offsetHeight;ch.style.height=mh+"px";pl.style.maxHeight=mh+"px";pl.style.overflow="auto";
+ const mh=main.offsetHeight,sh=Math.min(mh,Math.max(260,innerHeight-top-20));ch.style.height=sh+"px";pl.style.maxHeight=sh+"px";pl.style.overflow="auto";
 }
 addEventListener("resize",fitBoard);
 if(window.ResizeObserver){const ro=new ResizeObserver(fitBoard);["#bar","#tools"].forEach(q=>ro.observe($(q)))}

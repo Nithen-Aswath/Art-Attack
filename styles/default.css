@@ -139,3 +139,6 @@ body[data-screen=game] .top .tb{padding:2px 9px;font-size:18px}
 #sz{width:96px}
 #cp{flex:1 1 330px}
 #sz{width:64px}
+
+/* keep chat + player list fully on screen even if the page has to scroll */
+@media(min-width:901px){#chat,#players{position:sticky;top:6px;align-self:start}}

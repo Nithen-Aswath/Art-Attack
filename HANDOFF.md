@@ -35,6 +35,11 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 - **Join / rejoin a game in progress:** presence now carries `u` (Supabase user id) and `g` (1 while the host's game runs). Lobby shows `#joingame` ("Join game in progress") when the host presence has `g`. Click sends topic `join` (added to `TOPICS` in `room-supabase.js`); host `hJoin()` matches `u` to an existing player (restores id/score/streak, un-gones them) or appends a new 0-point player, broadcasts `st {k:"ps"}` (new player list) and sends the joiner `st {k:"sync",to}` (config, players, round, phase, drawer, hint, time left, end word) plus chunked `st {k:"sops",to}` (current strokes, ≤40 KB per message). Joiner `apply("sync")` builds `G` as a non-host and shows the game screen. Host leaving still ends the game for others. Verified with a two-page BroadcastChannel fake room: score 518 kept after disconnect+rejoin, strokes redrawn.
 - Edge: if the *drawer* reconnects before the host sees them leave, they come back as a guesser for that turn.
 
+## Added in message 9
+- Chat/players panels: `fitBoard()` now caps their height to the visible window (`innerHeight - top - 20`, min 260) and CSS makes them `position:sticky` (>900px), so the guess box is never pushed below the fold. Could not reproduce the user's overflow in headless Chromium (1280x600 … 1920x969 all fit); if it persists ask for window size/browser.
+- Default colour is now pure red: `hsv={h:0,s:100,v:100,a:100}`, `col="#ff0000ff"`, slider HTML defaults 100/100.
+- Email confirmation: code already logs the user straight in when Supabase returns a session (`signUp` in accounts.js). It is a **Supabase dashboard setting**: Authentication → Sign In / Providers → Email → turn off "Confirm email" (also consider turning off "Secure email change" so guest→account upgrades don't need email confirmation).
+
 ## Not done / caveats
 - **Not tested against a live Supabase project** (no network/keys here). Only `node --check` syntax checks and an id cross-check were run. First thing to do after setup: two browsers, one room code.
 - Stats/achievements and room sender ids are client-trusted (see README).
@@ -46,6 +51,8 @@ Multiplayer draw-and-guess game (own game, lineage: Squiggle Club → Sketchy Bu
 Short, direct changes; iterates visually. Default look = Neo-brutalism with hand-lettered text. Wants a handoff md updated every message.
 
 ## Change log
+- Message 9: chat fit hardening, default colour red (S/V max), email-confirmation answer (dashboard setting).
+- Message 8: user got "fatal: not a git repository" running git in the wrong folder (new unzipped copy has no `.git`). Repo is `github.com/Nithen-Aswath/Art-Attack` (local clone was `~/Downloads/art-attack`). Told them to copy the new files over the existing clone, or re-clone, then commit/push.
 - Message 7: fit game screen to window, room code in bar, join/rejoin game in progress (see above).
 - Message 6: login now reaches Supabase but returns "Invalid path specified in request URL" = `SUPABASE_URL` in `config.js` has an extra path or trailing slash (e.g. `/rest/v1/`). Fix: URL must be only `https://<ref>.supabase.co`. `accounts.js` now normalises it to its origin (needs pushing).
 - Message 5: user pushed `config.js` to GitHub (commit d7cbf12 on main, succeeded; CRLF warning harmless). `HANDOFF.md` and `js/accounts.js` (diagnostics) still local/unpushed. Network error not yet re-tested after redeploy.
