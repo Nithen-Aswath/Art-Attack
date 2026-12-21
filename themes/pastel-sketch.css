@@ -1,0 +1,7 @@
+/* theme: Pastel Sketch (example theme: soft pastels, round corners, no hard shadows) */
+:root{--bg:#fdf0f3;--paper:#fffafc;--bk:#3a2f4b;--on:#3a2f4b;--hl:#ffe1ec;--ovl:#fdf0f3ee;--dis:#ecdff0;--priv:#efe4f3;--err:#c0395a;
+--pk:#ffb6cf;--mt:#b6ecd8;--bl:#b9d4ff;--or:#ffd2a8;--lv:#dccbff;--lm:#d7f2b0;--rd:#ff9aa8;--tile:none;
+--font-body:'Trebuchet MS','Segoe UI',system-ui,sans-serif;--font-display:'Trebuchet MS','Segoe UI',system-ui,sans-serif;--font-logo:'Trebuchet MS','Segoe UI',system-ui,sans-serif;
+--bw:2px;--rad:22px;--rad-s:16px;--sh:0 6px 0 #3a2f4b22;--sh-s:0 4px 0 #3a2f4b22}
+:root[data-theme=dark]{--bg:#241d2e;--paper:#31283d;--bk:#f4e9f7;--ovl:#241d2ef2;--dis:#3d3349;--priv:#3d3349;--err:#ff9aa8}
+body{font-size:20px}.logo{transform:none;box-shadow:none;letter-spacing:0}.btn:hover{transform:translateY(-2px)}#wrap{box-shadow:var(--sh)}

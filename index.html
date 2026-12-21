@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8">
+<title>Art Attack</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Caveat+Brush&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/default.css">
+<style id="user-theme"></style>
+</head><body data-screen="auth">
+<div class="top"><button class="tb" id="theme" type="button">🌙 Dark mode</button><button class="tb" id="styleBtn" type="button">🎨 Style</button><span class="sp"></span><button class="tb" id="meBtn" type="button" hidden><img id="meImg" alt=""><span id="meName"></span></button></div>
+<section id="auth">
+ <div class="logo">Art Attack</div>
+ <div class="box">
+  <div class="tabs"><button class="tb on" id="tabLogin" type="button">Log in</button><button class="tb" id="tabSignup" type="button">Sign up</button></div>
+  <label>Email<input id="authEmail" type="email" autocomplete="email"></label>
+  <label id="authNameL" hidden>Display name (2–14 characters)<input id="authName" maxlength="14" autocomplete="nickname"></label>
+  <label>Password<input id="authPw" type="password" autocomplete="current-password"></label>
+  <div id="authErr" role="alert"></div>
+  <button class="btn g" id="authGo" type="button">Log in</button>
+  <div class="gst"><input id="guestName" maxlength="14" placeholder="Guest name (optional)" aria-label="Guest name"><button class="tb" id="guestGo" type="button">Play as guest</button></div>
+ </div>
+</section>
+<section id="home" hidden>
+ <div class="logo">Art Attack</div>
+ <div class="box">
+  <div class="prow"><div class="avbig" id="homeAv"></div><div><b id="homeName"></b><div id="homeStats"></div><button class="tb" id="editProfile" type="button">Edit profile</button></div></div>
+  <label>Room code<input id="rcode" maxlength="8" placeholder="e.g. KQTM" autocomplete="off"></label>
+  <div class="prow"><button class="btn g" id="joinroom" type="button">Join room</button><button class="btn" id="mkroom" type="button">Create room</button></div>
+  <button class="tb" id="solo" type="button">Practice solo (test mode)</button>
+  <div><b>Achievements</b><div id="ach" style="margin-top:6px"></div></div>
+ </div>
+</section>
+<section id="lobby" style="display:none">
+ <div class="logo">Art Attack</div>
+ <div id="roomline">Room <b id="roomcode"></b> <button class="tb" id="copycode" type="button">Copy invite link</button> <button class="tb" id="leave" type="button">Leave</button></div>
+ <div class="box">
+  <label>Playing as (change it in your profile)<input id="nm" maxlength="14" value="Player" readonly></label>
+  <div><b>In the room</b><div id="roster" style="margin-top:6px"></div><div id="note" style="margin-top:6px">Friends who join this room code appear here live.</div></div>
+  <label>Rounds<select id="rds"><option>2</option><option selected>3</option><option>4</option></select></label>
+  <label>Drawing time<select id="dt"><option value="45">45 seconds</option><option value="75" selected>75 seconds</option><option value="100">100 seconds</option></select></label>
+  <label>Word options as artist<select id="pn"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <label>Time to pick a word<select id="pt"><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label>
+  <label>Custom words<textarea id="cw" maxlength="1500" placeholder="One per line or separated by commas, e.g. chess club, tacos, moon landing"></textarea></label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="co" style="width:22px;height:22px;padding:0;flex:none"> Use only custom words</label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tm" style="width:22px;height:22px;padding:0;flex:none"> Test mode (start without other players)</label>
+  <div id="why"></div>
+  <div id="hostnote" style="font-size:19px"></div><button class="btn g" id="go" disabled>Start game</button>
+ </div>
+</section>
+<section id="game">
+ <aside class="box" id="players"></aside>
+ <div id="main">
+  <div class="box" id="bar"><div id="clock"><span id="ct">0</span><div id="cb"></div></div><div id="hint"></div><div id="rd"></div><button class="btn" id="skip" style="display:none;padding:6px 12px;background:var(--bl)">End round</button><button class="btn" id="stop" style="display:none;padding:6px 12px;background:var(--rd)">Stop game</button></div>
+  <div id="wrap"><canvas id="cv" width="800" height="540"></canvas><div class="ov" id="ov"></div></div>
+  <div class="box" id="tools">
+   <div id="cp"><div id="cprev" title="Current colour"><i></i></div><div id="csl">
+    <div class="cr"><span>H</span><input class="cs" id="chue" type="range" min="0" max="360" value="0" aria-label="Hue"><output id="oh"></output></div>
+    <div class="cr"><span>S</span><input class="cs" id="csat" type="range" min="0" max="100" value="0" aria-label="Saturation"><output id="os"></output></div>
+    <div class="cr"><span>V</span><input class="cs" id="cval" type="range" min="0" max="100" value="7" aria-label="Value"><output id="ov2"></output></div>
+    <div class="cr"><span>A</span><input class="cs" id="calp" type="range" min="0" max="100" value="100" aria-label="Opacity"><output id="oa"></output></div>
+   </div><div id="rec" aria-label="Recently used colours"></div></div>
+   <button class="tb on" data-t="pen" type="button" title="Pen" aria-label="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-5L16 4.2 19.8 8 9 18.8z"/><path d="M14 6.2l3.8 3.8"/></svg></button><button class="tb" data-t="fill" type="button" title="Fill" aria-label="Fill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 11.5L12 5l7 7-6 6a2.5 2.5 0 0 1-3.5 0z"/><path d="M4 11.5h15"/><path d="M20.5 15c1.3 1.8 1.8 2.8 1.8 3.6a1.8 1.8 0 0 1-3.6 0c0-.8.5-1.8 1.8-3.6z"/></svg></button><button class="tb" data-t="erase" type="button" title="Eraser" aria-label="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l9-9 6 6-6 6H8z"/><path d="M9 11l6 6"/><path d="M12 19h8"/></svg></button>
+   <input type="range" id="sz" min="2" max="40" value="6" aria-label="Brush size"><label id="prsl" hidden><input type="checkbox" id="prs" checked> Pen pressure</label>
+   <button class="tb" id="undo">Undo</button><button class="tb" id="clr">Clear</button>
+  </div>
+ </div>
+ <aside class="box" id="chat"><div id="log"></div><form id="f"><input id="gi" autocomplete="off" placeholder="Type your guess" maxlength="40"><button class="btn g" style="padding:6px 12px">Send</button></form></aside>
+</section>
+<div class="modal" id="profileModal" hidden><div class="box">
+ <h2>Your profile</h2>
+ <div class="prow"><div class="avbig" id="pfAv"></div><label>Profile picture<input type="file" id="pfFile" accept="image/*"></label></div>
+ <label>Display name<input id="pfName" maxlength="14"></label>
+ <label id="pfEmailL" hidden>Email (turns this guest into a full account)<input id="pfEmail" type="email" autocomplete="email"></label>
+ <label>New password (leave blank to keep)<input id="pfPw" type="password" autocomplete="new-password"></label>
+ <div id="pfMsg" role="status"></div>
+ <div class="prow"><button class="btn g" id="pfSave" type="button">Save</button><button class="tb" id="pfClose" type="button">Close</button><button class="tb" id="signout" type="button">Sign out</button></div>
+</div></div>
+<div class="modal" id="styleModal" hidden><div class="box">
+ <h2>Site style</h2>
+ <div>Upload a <b>.css</b> theme file to restyle the whole site. The default is Neo-brutalism.</div>
+ <label>Theme file<input type="file" id="stFile" accept=".css,text/css"></label>
+ <div id="stMsg" role="status"></div>
+ <div class="prow"><button class="tb" id="stReset" type="button">Reset to default</button><button class="tb" id="stTpl" type="button">Download template</button><button class="tb" id="stClose" type="button">Close</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="js/accounts.js"></script>
+<script src="js/room-supabase.js"></script>
+<script src="js/game.js"></script>
+</body></html>
