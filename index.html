@@ -11,8 +11,7 @@
  <div class="logo">Art Attack</div>
  <div class="box">
   <div class="tabs"><button class="tb on" id="tabLogin" type="button">Log in</button><button class="tb" id="tabSignup" type="button">Sign up</button></div>
-  <label>Email<input id="authEmail" type="email" autocomplete="email"></label>
-  <label id="authNameL" hidden>Account name (2–14 characters)<input id="authName" maxlength="14" autocomplete="nickname"></label>
+  <label>Username<input id="authUser" maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
   <label>Password<input id="authPw" type="password" autocomplete="current-password"></label>
   <div id="authErr" role="alert"></div>
   <button class="btn g" id="authGo" type="button">Log in</button>
@@ -51,7 +50,8 @@
   <label>Word options as artist<div class="rng"><input type="range" id="pn" min="2" max="6" step="1" value="3"><output id="pnO"></output></div></label>
   <label>Time to pick a word<div class="rng"><input type="range" id="pt" min="5" max="15" step="5" value="15"><output id="ptO"></output></div></label>
   </div>
-  <label>Custom words<textarea id="cw" maxlength="1500" placeholder="One per line or separated by commas, e.g. chess club, tacos, moon landing"></textarea></label>
+  <label>Custom words<textarea id="cw" maxlength="20000" placeholder="One per line or separated by commas, e.g. chess club, tacos, moon landing"></textarea></label>
+  <label>Add words from a file <small>(.csv or .txt, or drop it on the box)</small><input type="file" id="cwFile" accept=".csv,.txt,text/csv,text/plain"></label>
   <label class="chk"><input type="checkbox" id="co"> Use only custom words</label>
   <label class="chk"><input type="checkbox" id="tm"> Test mode (start without other players)</label>
  </div>
@@ -80,7 +80,8 @@
  <h2>Your profile</h2>
  <div class="prow"><div class="avbig" id="pfAv"></div><label>Profile picture<input type="file" id="pfFile" accept="image/*"></label></div>
  <label>Account name <small>(change your in-game display name inside a room)</small><input id="pfName" maxlength="14"></label>
- <label id="pfEmailL" hidden>Email (turns this guest into a full account)<input id="pfEmail" type="email" autocomplete="email"></label>
+ <div id="pfLogin"></div>
+ <label id="pfUserL" hidden>Username (turns this guest into a full account)<input id="pfUser" maxlength="14" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
  <label>New password (leave blank to keep)<input id="pfPw" type="password" autocomplete="new-password"></label>
  <div id="pfMsg" role="status"></div>
  <div class="prow"><button class="btn g" id="pfSave" type="button">Save</button><button class="tb" id="pfClose" type="button">Close</button><button class="tb" id="signout" type="button">Sign out</button></div>

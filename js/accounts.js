@@ -74,27 +74,40 @@ const TN=["Bronze","Silver","Gold","Platinum","Diamond"],TE=["🥉","🥈","🥇
   const {data:ac}=await sb.from("achievements").select("key").eq("user_id",id);A.ach=new Set((ac||[]).map(r=>r.key));
   if(p.theme_css)A.setTheme(p.theme_css,false);
  }
+ async function moveProgress(c){
+  const id=A.user.id,keep={};["display_name","game_name","avatar_url","theme_css"].forEach(k=>{if(c.profile[k])keep[k]=c.profile[k]});
+  const r=await A.sb.from("profiles").update(keep).eq("id",id);if(r.error)throw r.error;
+  if(c.stats){const s=await A.sb.from("player_stats").upsert(Object.assign({},c.stats,{user_id:id}));if(s.error)throw s.error}
+ }
  let loadedFor=null;
  async function onSession(ev,session){
   if(ev==="TOKEN_REFRESHED")return;
   if(!session){A.user=null;A.profile=null;loadedFor=null;A.show("auth");return}
   if(loadedFor===session.user.id&&ev!=="USER_UPDATED")return;
   loadedFor=session.user.id;A.user=session.user;A.isGuest=!!session.user.is_anonymous;
-  try{await loadAccount()}catch(e){A.toast("Couldn't load your profile: "+(e.message||e))}
+  try{await loadAccount();if(carry&&carry.from!==A.user.id){const c=carry;carry=null;await moveProgress(c);await loadAccount()}}catch(e){A.toast("Couldn't load your profile: "+(e.message||e))}
   renderHome();A.show("home");if(A.autoJoin)A.autoJoin();
  }
  // ---------- auth form ----------
+ // Supabase password accounts are keyed by email, so a username becomes a placeholder address nobody sees.
+ // Needs "Confirm email" OFF (no mail can be delivered to it).
+ const DOMAIN=cfg.LOGIN_DOMAIN||"players.artattack.invalid";
+ const userOk=u=>/^(?=.{2,14}$)[a-z0-9_-]+(\.[a-z0-9_-]+)*$/i.test(u),toEmail=u=>u.toLowerCase()+"@"+DOMAIN;
+ const USER_RULE="Usernames are 2–14 letters, numbers, _ - or single dots (no spaces).";
+ const authMsg=m=>/already registered|already been registered/i.test(m)?"That username is taken.":/invalid login/i.test(m)?"Wrong username or password.":/email/i.test(m)?"Sign-up was refused: turn off “Confirm email” in Supabase. ("+m+")":m;
+ let carry=null; // a guest's progress, moved to the new account when they upgrade
  let mode="login";const netMsg=()=>`Can't reach Supabase (${cfg.SUPABASE_URL}). Check the Project URL in config.js, that the project isn't paused in the Supabase dashboard, and that no ad/tracker blocker, VPN or firewall is blocking supabase.co.`;
  const err=m=>{$("#authErr").textContent=/NetworkError|Failed to fetch|Load failed|fetch resource/i.test(m||"")?netMsg():(m||"")};
- function setMode(m){mode=m;$("#tabLogin").classList.toggle("on",m==="login");$("#tabSignup").classList.toggle("on",m==="signup");$("#authNameL").hidden=m!=="signup";$("#authGo").textContent=m==="login"?"Log in":"Create account";err("")}
+ function setMode(m){mode=m;$("#tabLogin").classList.toggle("on",m==="login");$("#tabSignup").classList.toggle("on",m==="signup");$("#authGo").textContent=m==="login"?"Log in":"Create account";err("")}
  $("#tabLogin").onclick=()=>setMode("login");$("#tabSignup").onclick=()=>setMode("signup");
  $("#authGo").onclick=async()=>{
-  err("");const email=$("#authEmail").value.trim(),pw=$("#authPw").value,name=$("#authName").value.trim();
-  if(!email||!pw)return err("Enter your email and password.");
-  if(mode==="login"){const {error}=await A.sb.auth.signInWithPassword({email,password:pw});if(error)err(error.message)}
-  else{if(name.length<2||name.length>14)return err("Account name must be 2–14 characters.");if(pw.length<6)return err("Password must be at least 6 characters.");
-   const {data,error}=await A.sb.auth.signUp({email,password:pw,options:{data:{display_name:name}}});
-   if(error)return err(error.message);if(!data.session)err("Check your email to confirm your account, then log in.")}
+  err("");const u=$("#authUser").value.trim(),pw=$("#authPw").value;
+  if(!u||!pw)return err("Enter your username and password.");
+  // older accounts were made with an email address: typing it here still logs them in
+  if(mode==="login"){const {error}=await A.sb.auth.signInWithPassword({email:u.includes("@")?u:toEmail(u),password:pw});if(error)err(authMsg(error.message))}
+  else{if(!userOk(u))return err(USER_RULE);if(pw.length<6)return err("Password must be at least 6 characters.");
+   const {data,error}=await A.sb.auth.signUp({email:toEmail(u),password:pw,options:{data:{display_name:u}}});
+   if(error)return err(authMsg(error.message));if(!data.session)err("Account not activated: turn off “Confirm email” in Supabase, then pick another username.")}
  };
  $("#guestGo").onclick=async()=>{
   err("");let name=$("#guestName").value.trim();if(!name)name="Guest"+(100+Math.random()*900|0);
@@ -105,7 +118,7 @@ const TN=["Bronze","Silver","Gold","Platinum","Diamond"],TE=["🥉","🥈","🥇
  $("#authPw").onkeydown=e=>{if(e.key==="Enter")$("#authGo").click()};
  // ---------- profile modal ----------
  let newAvatar=null;const msg=m=>{$("#pfMsg").textContent=m||""};
- $("#meBtn").onclick=$("#editProfile").onclick=()=>{if(!A.user)return;newAvatar=null;msg("");$("#pfName").value=A.name()||"";$("#pfPw").value="";$("#pfFile").value="";$("#pfEmailL").hidden=!A.isGuest;$("#pfEmail").value="";$("#pfPw").placeholder=A.isGuest?"Choose a password to keep this account":"";avatarInto($("#pfAv"),A.avatar());$("#profileModal").hidden=false};
+ $("#meBtn").onclick=$("#editProfile").onclick=()=>{if(!A.user)return;newAvatar=null;msg("");$("#pfName").value=A.name()||"";$("#pfPw").value="";$("#pfFile").value="";$("#pfUserL").hidden=!A.isGuest;$("#pfUser").value="";{const e=A.user.email||"";$("#pfLogin").textContent=A.isGuest||!e?"":"You log in as: "+(e.endsWith("@"+DOMAIN)?e.split("@")[0]:e)}$("#pfPw").placeholder=A.isGuest?"Choose a password to keep this account":"";avatarInto($("#pfAv"),A.avatar());$("#profileModal").hidden=false};
  $("#pfClose").onclick=()=>{$("#profileModal").hidden=true};
  $("#pfFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("image/"))return msg("Please choose an image file.");
@@ -122,8 +135,15 @@ const TN=["Bronze","Silver","Gold","Platinum","Diamond"],TE=["🥉","🥈","🥇
    if(newAvatar){const path=A.user.id+"/avatar.png",up=await A.sb.storage.from("avatars").upload(path,newAvatar,{upsert:true,contentType:"image/png"});if(up.error)throw up.error;
     patch.avatar_url=A.sb.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?v="+Date.now()}
    const {error}=await A.sb.from("profiles").update(patch).eq("id",A.user.id);if(error)throw error;
-   const em=$("#pfEmail").value.trim();
-   if(A.isGuest&&(em||pw)){if(!em||!pw)throw new Error("To keep this account, add both an email and a password.");const r=await A.sb.auth.updateUser({email:em,password:pw});if(r.error)throw r.error;A.toast("Check your email to confirm. Your progress is kept.")}
+   const u=$("#pfUser").value.trim();
+   if(A.isGuest&&(u||pw)){
+    if(!u||!pw)throw new Error("To keep this account, add both a username and a password.");if(!userOk(u))throw new Error(USER_RULE);
+    const old=await A.sb.from("player_stats").select("*").eq("user_id",A.user.id).maybeSingle();if(old.error)throw old.error;
+    carry={from:A.user.id,profile:Object.assign({},A.profile,patch),stats:old.data&&Object.assign({},old.data)};
+    const r=await A.sb.auth.signUp({email:toEmail(u),password:pw,options:{data:{display_name:name}}});
+    if(r.error||!r.data.session){carry=null;throw new Error(r.error?authMsg(r.error.message):"Turn off “Confirm email” in Supabase to create accounts.")}
+    $("#profileModal").hidden=true;A.toast("Account saved. Log in as "+u.toLowerCase()+" from now on.");return;
+   }
    else if(pw){const r=await A.sb.auth.updateUser({password:pw});if(r.error)throw r.error}
    Object.assign(A.profile,patch);renderHome();$("#profileModal").hidden=true;A.toast("Profile saved");
   }catch(e){msg(e.message||String(e))}

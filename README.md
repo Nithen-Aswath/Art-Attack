@@ -5,9 +5,9 @@ Multiplayer draw-and-guess game. Static site (no build step): HTML + CSS + JS, w
 ## 1. Supabase (≈5 min)
 1. Create a project at supabase.com.
 2. **SQL editor** → paste and run `supabase/schema.sql` (tables, row-level security, avatar bucket, signup trigger).
-3. **Authentication → Providers → Email**: enabled. For quick testing turn **off** "Confirm email" (otherwise players must click an email link before logging in).
+3. **Authentication → Providers → Email**: enabled, with "Confirm email" turned **off** (required). Players sign up with a username only; it is stored as a placeholder address that can't receive mail, so there is no email password reset.
 4. **Project Settings → API**: copy the *Project URL* and the *anon public* key into `config.js` (copy `config.example.js`). The anon key is meant to be public; RLS protects the data. Never put the `service_role` key here.
-5. **Guest play (optional):** Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**. Guests pick a name and play instantly; in their profile they can add an email + password to keep the account. Guests lose the account if they sign out or clear site data, and unused guest users pile up in Auth → Users (delete them occasionally).
+5. **Guest play (optional):** Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**. Guests pick a name and play instantly; in their profile they can add a username + password to keep the account. Guests lose the account if they sign out or clear site data, and unused guest users pile up in Auth → Users (delete them occasionally).
 6. Realtime (broadcast + presence) works out of the box. Rooms are channels named `art-attack:<CODE>`.
 
 ## 2. GitHub

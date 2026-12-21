@@ -239,7 +239,7 @@ const OUT={rds:["rdsO",v=>v],dt:["dtO",v=>v+"s"],pn:["pnO",v=>v],pt:["ptO",v=>v+
 function syncOut(){for(const id in OUT){const e=$("#"+id);$("#"+OUT[id][0]).textContent=OUT[id][1](e.value);e.parentNode.style.setProperty("--p",(e.value-e.min)/(e.max-e.min))}}
 const readSettings=()=>[+$("#rds").value,+$("#dt").value,+$("#pn").value,+$("#pt").value,$("#co").checked?1:0,$("#tm").checked?1:0];
 const isHostNow=()=>{const l=roster();return !!l[0].sameTab};
-const parseWords=t=>[...new Set(String(t||"").split(/[\n,]+/).map(w=>w.toLowerCase().replace(/[^\p{L}\p{N} \-]/gu,"").replace(/\s+/g," ").trim()).filter(w=>w&&w.length<=24))].slice(0,100);
+const parseWords=t=>[...new Set(String(t||"").split(/[\n\r,;\t]+/).map(w=>w.toLowerCase().replace(/[^\p{L}\p{N} \-]/gu,"").replace(/\s+/g," ").trim()).filter(w=>w&&w.length<=24))].slice(0,2000);
 function buildPool(){const hp=roster()[0],cw=parseWords(hp.sameTab?$("#cw").value:hp.presence&&hp.presence.w);return $("#co").checked?cw:[...new Set([...WORDS,...cw])]}
 function roster(){
  let l=R?R.peers().filter(p=>p.kind==="viewer"):[];
@@ -252,7 +252,7 @@ function renderLobby(){
  const host=l[0],isH=!!host.sameTab;const live=l.some(p=>!p.sameTab&&p.presence&&p.presence.g);$("#joingame").hidden=!live||!!G;const hn=(host.presence&&host.presence.n)||"the host";
  $("#roster").replaceChildren(...l.map((p,i)=>{const c=h("span","chip"),pa=p.presence&&p.presence.a,a=h("i",null,pa?"":EM[i%8]);if(pa)a.append(avImg(pa));c.append(a,((p.presence&&p.presence.n)||"Player")+(i===0?" 👑":""));return c}));
  ["rds","dt","pn","pt"].forEach((id,i)=>{const e=$("#"+id);e.disabled=!isH;if(!isH&&host.presence&&host.presence.s)e.value=String(host.presence.s[i])});
- const cwe=$("#cw");cwe.disabled=!isH;if(!isH)cwe.value=(host.presence&&host.presence.w)||"";
+ const cwe=$("#cw");cwe.disabled=$("#cwFile").disabled=!isH;if(!isH)cwe.value=(host.presence&&host.presence.w)||"";
  const tm=$("#tm");tm.disabled=!isH;if(!isH&&host.presence&&host.presence.s)tm.checked=!!host.presence.s[5];
  const co=$("#co");co.disabled=!isH;if(!isH&&host.presence&&host.presence.s)co.checked=!!host.presence.s[4];
  const test=tm.checked,why=!ready?"":live?"A game is already running in this room. Use “Join game in progress”.":(!R&&!test)?"Live rooms aren't available here. Turn on test mode to play solo, or open this page with friends.":(l.length<2&&!test)?"Waiting for at least one more player to join… (or turn on test mode)":!buildPool().length?"Custom-only is on, but nobody has added any custom words yet.":"";
@@ -263,11 +263,19 @@ function renderLobby(){
 function busy(on){clearTimeout(bt);if(on){bt=setTimeout(()=>busy(false),15000);$("#go").dataset.busy="1"}else delete $("#go").dataset.busy;
  $("#note").textContent=on?"A game is in progress. Join it (your points are kept if you were playing) or wait for the next one.":"Friends who join this room code appear here live.";renderLobby()}
 function toLobby(){G=null;pushP();ops=[];redraw();overlay(null);$("#game").style.display="none";$("#lobby").style.display="";document.body.dataset.screen="lobby";busy(false)}
-function pushP(){renderLobby();if(R)R.presence({n:(nameOk()?$("#nm").value.replace(/\s+/g," ").trim().slice(0,14):AA.gname()),t:MYT,c:AA.creator?1:0,a:AA.avatar()||"",u:(AA.user&&AA.user.id)||"",g:(G&&G.isHost&&G.phase!=="over")?1:0,s:readSettings(),w:isHostNow()?$("#cw").value.slice(0,1500):""}).catch(()=>{})}
+function pushP(){renderLobby();if(R)R.presence({n:(nameOk()?$("#nm").value.replace(/\s+/g," ").trim().slice(0,14):AA.gname()),t:MYT,c:AA.creator?1:0,a:AA.avatar()||"",u:(AA.user&&AA.user.id)||"",g:(G&&G.isHost&&G.phase!=="over")?1:0,s:readSettings(),w:isHostNow()?$("#cw").value.slice(0,20000):""}).catch(()=>{})}
 let nmT=null;const nameOk=()=>$("#nm").value.replace(/\s+/g," ").trim().length>=2;
 $("#nm").oninput=()=>{clearTimeout(nmT);nmT=setTimeout(()=>{if(!nameOk())return;AA.setGameName($("#nm").value);$("#acctNote").textContent=AA.name()&&AA.name()!==AA.gname()?"Your account name is "+AA.name()+".":"";pushP()},450)};
 $("#nm").onblur=()=>{if(!nameOk())$("#nm").value=AA.gname();else{AA.setGameName($("#nm").value);$("#nm").value=AA.gname();pushP()}};
-$("#nm").onkeydown=e=>{if(e.key==="Enter")$("#nm").blur()};["rds","dt","pn","pt","co","tm"].forEach(id=>$("#"+id).onchange=pushP);["rds","dt","pn","pt"].forEach(id=>$("#"+id).oninput=syncOut);{let wt;$("#cw").oninput=()=>{clearTimeout(wt);wt=setTimeout(pushP,400)}}
+$("#nm").onkeydown=e=>{if(e.key==="Enter")$("#nm").blur()};["rds","dt","pn","pt","co","tm"].forEach(id=>$("#"+id).onchange=pushP);["rds","dt","pn","pt"].forEach(id=>$("#"+id).oninput=syncOut);// words from an uploaded or dropped file are added to whatever is already in the box
+async function addWordFile(f){const box=$("#cw");if(!f||box.disabled)return;
+ if(f.size>1e6||!/\.(csv|txt)$/i.test(f.name))return AA.toast("Choose a .csv or .txt file under 1 MB");
+ const all=parseWords(box.value+"\n"+(await f.text()).replace(/^\uFEFF/,""));
+ let text="",n=0;for(const w of all){const next=text?text+", "+w:w;if(next.length>20000)break;text=next;n++}
+ box.value=text;pushP();AA.toast(n<all.length||all.length===2000?`Word list is full: kept ${n} words`:`${n} custom words ready`)}
+$("#cwFile").onchange=e=>{addWordFile(e.target.files[0]);e.target.value=""};
+$("#cw").ondragover=e=>e.preventDefault();$("#cw").ondrop=e=>{const f=e.dataTransfer.files[0];if(f){e.preventDefault();addWordFile(f)}};
+{let wt;$("#cw").oninput=()=>{clearTimeout(wt);wt=setTimeout(pushP,400)}}
 $("#go").onclick=()=>{
  if(hostPeer()!==ME)return;
  const l=roster(),ps=l.map((p,i)=>({id:p.peer,n:(p.sameTab?(nameOk()?$("#nm").value.replace(/\s+/g," ").trim():AA.gname()):p.presence&&p.presence.n)||"Player",e:EM[i%8],c:CO[i%8],img:(p.sameTab?AA.avatar():(p.presence&&p.presence.a))||"",u:(p.sameTab?(AA.user&&AA.user.id):(p.presence&&p.presence.u))||""}));
