@@ -214,3 +214,66 @@ label.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;height:
 /* no focus box around sliders while dragging */
 #lobby .rng input:focus,input.cs:focus{outline:none}
 }
+
+/* ---- resizable panels, podium, phones and tablets ---- */
+@layer base{
+.split,#grip{display:none}
+@media(min-width:901px) and (max-width:1250px){:root{--players-w:172px;--chat-w:250px}}
+@media(min-width:901px){
+ #game{gap:0;grid-template-columns:var(--players-w) 14px minmax(0,1fr) 14px var(--chat-w)}
+ .split{display:block;position:relative;align-self:stretch;cursor:col-resize;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+ .split::before{content:"";position:absolute;inset:0 4px;border-radius:var(--rad-pill);background:var(--bc);opacity:.12;transition:opacity .15s}
+ .split:hover::before,.split.on::before,.split:focus-visible::before{opacity:.5}
+ .split::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:46px;margin-top:-23px;border-radius:var(--rad-pill);background:var(--paper);border:var(--bw-s) var(--bs) var(--bc);opacity:.7}
+ #grip{display:block}
+}
+#grip{position:absolute;right:0;bottom:0;width:26px;height:26px;z-index:5;cursor:nwse-resize;touch-action:none;opacity:.55;
+ background:linear-gradient(135deg,transparent 52%,var(--bc) 52% 58%,transparent 58% 70%,var(--bc) 70% 76%,transparent 76%)}
+#grip:hover{opacity:1}
+#bszr{display:none;width:110px;min-width:80px;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--bc)}
+/* final podium: sized by content, so long names and big scores are never cut off */
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;max-width:100%}
+.pod .pb{flex:1 1 0;min-width:92px;max-width:190px;width:auto;height:auto;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:visible;text-overflow:clip;text-align:center;font-weight:var(--fw)}
+.pod .rank1{min-height:158px}.pod .rank2{min-height:132px}.pod .rank3{min-height:112px}
+.pod .pe{font-size:calc(30px*var(--text-scale));line-height:1.1}.pod .pm{font-size:calc(22px*var(--text-scale));line-height:1}
+.pod .pn{font-size:calc(24px*var(--text-scale));line-height:1.05;overflow-wrap:anywhere;word-break:break-word;font-family:var(--font-display)}
+.pod .ps{font-size:calc(22px*var(--text-scale));white-space:nowrap}
+/* overlay content never gets squashed or cut off at the top: it scrolls instead */
+.ov{justify-content:flex-start}.ov>*{flex:none;max-width:100%}.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+.rest{list-style:none;margin:0;padding:0;width:100%;max-width:420px;max-height:96px;overflow:auto;display:grid;gap:4px;flex:none}
+.rest li{display:flex;justify-content:space-between;gap:12px;padding:3px 10px;border:var(--bw-s) var(--bs) var(--bc);border-radius:var(--rad-xs);background:var(--paper)}.rest .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* touch devices (any size): big tap targets, no accidental zoom or scrolling while drawing */
+@media(pointer:coarse){
+ button,.btn,.tb,select,label,summary{touch-action:manipulation}
+ input,select,textarea{font-size:16px}
+ .tb,.btn{min-height:44px}
+ #bszr{display:block}
+ #dsw{grid-template-columns:repeat(6,34px)}#dsw button,#rec button,#rec .slot{width:34px;height:34px}
+ .cs{height:30px}
+ #grip{width:36px;height:36px}
+}
+@media(max-width:900px){
+ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+ .top{padding-top:max(6px,env(safe-area-inset-top))}
+ #game{grid-template-columns:minmax(0,1fr);gap:8px;padding:4px 6px 10px}
+ #main{order:1}#players{order:3}#chat{order:2}
+ #chat{height:min(46vh,340px);min-height:210px}
+ #players{flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;padding:6px;gap:6px}.pl{min-width:128px;flex:none;padding:4px}
+ .av{width:34px;height:34px;font-size:calc(20px*var(--text-scale))}
+ #tools.off{display:none}
+ #bar{padding:6px 8px;gap:6px 8px}#hint{flex:1 1 100%;order:5}#clock{width:60px;font-size:calc(24px*var(--text-scale))}#rd{font-size:calc(19px*var(--text-scale));min-width:0}
+ #hint .lt{height:32px;max-width:30px}
+ #tools{padding:8px;gap:8px}
+ #cp{flex:1 1 100%;grid-template-columns:56px minmax(0,1fr)}#swc{grid-column:1/-1}
+ #csl{grid-template-columns:1fr 1fr;gap:0 12px}.cs{height:26px}
+
+}
+@media(max-width:900px) and (max-height:520px){#bar .btn,#gcode,.top .tb{min-height:0}#bar{padding:4px 8px}#hint small{display:none}.top{padding-top:2px;padding-bottom:2px}}
+@media(max-width:600px){
+ .ov{padding:8px;gap:8px}.ov h2{font-size:calc(26px*var(--text-scale))}.word{font-size:calc(28px*var(--text-scale))}.choices .btn{font-size:calc(22px*var(--text-scale))}
+ .pod{gap:6px}.pod .pb{min-width:0;padding:8px 4px}.pod .rank1{min-height:150px}.pod .rank2{min-height:126px}.pod .rank3{min-height:108px}
+ .pod .pn{font-size:calc(18px*var(--text-scale))}.pod .ps{font-size:calc(17px*var(--text-scale))}.pod .pe{font-size:calc(24px*var(--text-scale))}
+ table{font-size:calc(16px*var(--text-scale))}td.n{font-size:calc(20px*var(--text-scale))}
+ body{font-size:calc(20px*var(--text-scale))}
+}
+}

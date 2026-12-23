@@ -11,7 +11,9 @@ const EM=["🦉","🦊","🐙","🐸","🐼","🦄","🐯","🦖"],CO=["var(--p1
 let R=null,ME="me",G=null,col="#ff0000ff",tool="pen",ops=[],cur=null,pend=[],ft=null;
 const cv=$("#cv"),cx=cv.getContext("2d");
 const send=(t,d)=>{if(R)R.emit(t,d).catch(()=>{})};
-const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],rd=p=>p.length>2?[Math.round(p[0]),Math.round(p[1]),p[2]]:[Math.round(p[0]),Math.round(p[1])];
+// Random integer 0..n-1 from the browser's cryptographic generator (rejection sampling, so no modulo bias).
+const rint=n=>{if(n<=1)return 0;const c=self.crypto;if(!c||!c.getRandomValues)return Math.random()*n|0;const b=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do c.getRandomValues(b);while(b[0]>=lim);return b[0]%n};
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[rint(a.length)],rd=p=>p.length>2?[Math.round(p[0]),Math.round(p[1]),p[2]]:[Math.round(p[0]),Math.round(p[1])];
 const P=id=>G&&G.ps.find(p=>p.id===id),nameOf=id=>(P(id)||{}).n||"Someone";
 function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
 // ---------- canvas ----------
@@ -34,14 +36,28 @@ function drawOp(o){
  o.p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));if(o.p.length===1)cx.lineTo(o.p[0][0]+.1,o.p[0][1]);cx.stroke();
 }
 function redraw(){cx.fillStyle="#fff";cx.fillRect(0,0,800,540);ops.forEach(drawOp)}
+// Flood fill. Matches colours within TOL of the clicked pixel, then re-tints the anti-aliased edge pixels around the area
+// (each is a blend of paper and line colour) so no pale halo is left between the fill and the line.
 function floodFill(x,y,c){
- const im=cx.getImageData(0,0,800,540),d=im.data,W=800,H=540;x|=0;y|=0;const i0=(y*W+x)*4,s=[d[i0],d[i0+1],d[i0+2]],n0=rgb(c),al=c.length>7?parseInt(c.slice(7,9),16)/255:1,n=n0.map((v,k)=>Math.round(s[k]+(v-s[k])*al));
+ const W=800,H=540,im=cx.getImageData(0,0,W,H),d=im.data;x|=0;y|=0;if(x<0||y<0||x>=W||y>=H)return;
+ const i0=(y*W+x)*4,s=[d[i0],d[i0+1],d[i0+2]],n0=rgb(c),al=c.length>7?parseInt(c.slice(7,9),16)/255:1,n=n0.map((v,k)=>Math.round(s[k]+(v-s[k])*al));
  if(s[0]===n[0]&&s[1]===n[1]&&s[2]===n[2])return;
- const m=i=>Math.abs(d[i]-s[0])+Math.abs(d[i+1]-s[1])+Math.abs(d[i+2]-s[2])<40,st=[[x,y]];
- while(st.length){let[px,py]=st.pop();while(px>=0&&m((py*W+px)*4))px--;px++;let up=0,dn=0;
-  while(px<W&&m((py*W+px)*4)){const i=(py*W+px)*4;d[i]=n[0];d[i+1]=n[1];d[i+2]=n[2];d[i+3]=255;
-   if(py>0){const a=m(((py-1)*W+px)*4);if(a&&!up){st.push([px,py-1]);up=1}else if(!a)up=0}
-   if(py<H-1){const b=m(((py+1)*W+px)*4);if(b&&!dn){st.push([px,py+1]);dn=1}else if(!b)dn=0}px++}}
+ const TOL=72,src=new Uint8ClampedArray(d),reg=new Uint8Array(W*H);
+ const near=(a,i)=>Math.abs(a[i]-s[0])+Math.abs(a[i+1]-s[1])+Math.abs(a[i+2]-s[2])<TOL,m=(px,py)=>!reg[py*W+px]&&near(src,(py*W+px)*4),st=[[x,y]];
+ let x0=x,x1=x,y0=y,y1=y;
+ while(st.length){let[px,py]=st.pop();while(px>=0&&m(px,py))px--;px++;let up=0,dn=0;
+  while(px<W&&m(px,py)){const k=py*W+px,i=k*4;reg[k]=1;d[i]=n[0];d[i+1]=n[1];d[i+2]=n[2];d[i+3]=255;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+   if(py>0){const a=m(px,py-1);if(a&&!up){st.push([px,py-1]);up=1}else if(!a)up=0}
+   if(py<H-1){const b=m(px,py+1);if(b&&!dn){st.push([px,py+1]);dn=1}else if(!b)dn=0}px++}}
+ const fr=[];for(let py=Math.max(0,y0-1);py<=Math.min(H-1,y1+1);py++)for(let px=Math.max(0,x0-1);px<=Math.min(W-1,x1+1);px++){
+  const k=py*W+px;if(reg[k]||near(src,k*4))continue; // pockets of paper colour that the fill couldn't reach stay as they are
+  let t=0;for(let dy=-1;dy<=1&&!t;dy++)for(let dx=-1;dx<=1;dx++){const qx=px+dx,qy=py+dy;if(qx>=0&&qy>=0&&qx<W&&qy<H&&reg[qy*W+qx]){t=1;break}}
+  if(t)fr.push(k)}
+ for(const k of fr){const px=k%W,py=(k/W)|0,i=k*4;let L=null,best=-1;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const qx=px+dx,qy=py+dy;if(qx<0||qy<0||qx>=W||qy>=H||reg[qy*W+qx])continue;const j=(qy*W+qx)*4,dist=Math.abs(src[j]-s[0])+Math.abs(src[j+1]-s[1])+Math.abs(src[j+2]-s[2]);if(dist>best){best=dist;L=j}}
+  const v=[s[0]-src[L],s[1]-src[L+1],s[2]-src[L+2]],vv=v[0]*v[0]+v[1]*v[1]+v[2]*v[2];if(vv<400)continue;
+  const w=Math.max(0,Math.min(1,((src[i]-src[L])*v[0]+(src[i+1]-src[L+1])*v[1]+(src[i+2]-src[L+2])*v[2])/vv));
+  for(let q=0;q<3;q++)d[i+q]=Math.round(src[i+q]+(n[q]-s[q])*w)}
  cx.putImageData(im,0,0);
 }
 const usePr=e=>e.pointerType==="pen"&&$("#prs").checked;
@@ -51,20 +67,23 @@ window.addEventListener("pointerdown",e=>{if(e.pointerType==="pen")$("#prsl").hi
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*540/r.height]};
 const canDraw=()=>G&&G.phase==="draw"&&G.drawerId===ME;
 function flush(){ft=null;if(pend.length){send("ops",{a:"p",p:pend});pend=[]}}
-cv.addEventListener("pointerdown",e=>{if(!canDraw())return;const p=pt(e);if(tool!=="erase")useColor();
+let penAt=0;
+cv.addEventListener("pointerdown",e=>{if(e.pointerType==="pen")penAt=Date.now();else if(e.pointerType==="touch"&&Date.now()-penAt<60000)return; // palm rejection while a stylus is being used
+ if(!canDraw())return;const p=pt(e);if(tool!=="erase")useColor();
  if(tool==="fill"){const o={t:"fill",x:p[0],y:p[1],c:col};ops.push(o);drawOp(o);send("ops",{a:"f",x:Math.round(p[0]),y:Math.round(p[1]),c:col});return}
- cv.setPointerCapture(e.pointerId);const w=brush*(tool==="erase"?2:1);
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}const w=brush*(tool==="erase"?2:1);
  cur={t:tool,c:col,w,p:[p]};ops.push(cur);drawOp(cur);send("ops",{a:"s",t:tool,c:col,w,p:[rd(p)]})});
 cv.addEventListener("pointermove",e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of(evs.length?evs:[e])){const p=pt(ev),l=cur.p[cur.p.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.2)continue;cur.p.push(p);pend.push(rd(p))}redraw();if(pend.length&&!ft)ft=setTimeout(flush,90)});
 ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,()=>{if(cur){flush();cur=null}}));
 // ---------- brush size (mouse wheel over the board) + brush-shaped cursor ----------
 let brush=6;const bcur=$("#bcur");
-function updBrush(){const r=cv.getBoundingClientRect(),k=r.width/800,d=Math.max(6,brush*(tool==="erase"?2:1)*k);bcur.style.width=bcur.style.height=d+"px";$("#bsz").textContent=brush;
+function updBrush(){const r=cv.getBoundingClientRect(),k=r.width/800,d=Math.max(6,brush*(tool==="erase"?2:1)*k);bcur.style.width=bcur.style.height=d+"px";$("#bsz").textContent=brush;$("#bszr").value=brush;
  cv.style.cursor=canDraw()?(tool==="fill"?"crosshair":"none"):"default";if(!canDraw()||tool==="fill")bcur.hidden=true}
 function moveCur(e){if(!canDraw()||tool==="fill"||e.pointerType==="touch"){bcur.hidden=true;return}const w=$("#wrap"),r=w.getBoundingClientRect();bcur.style.left=(e.clientX-r.left-w.clientLeft)+"px";bcur.style.top=(e.clientY-r.top-w.clientTop)+"px";bcur.hidden=false}
 cv.addEventListener("wheel",e=>{if(!canDraw())return;e.preventDefault();const s=Math.max(1,Math.round(brush*.12));brush=Math.max(2,Math.min(40,brush+(e.deltaY<0?s:-s)));updBrush();moveCur(e)},{passive:false});
 ["pointermove","pointerenter","pointerdown"].forEach(n=>cv.addEventListener(n,moveCur));cv.addEventListener("pointerleave",()=>{bcur.hidden=true});
 addEventListener("resize",updBrush);
+$("#bszr").oninput=e=>{brush=+e.target.value;updBrush()};
 function remoteOp(d){
  if(d.a==="s"){ops.push({t:d.t,c:d.c,w:d.w,p:d.p.slice()});redraw()}
  else if(d.a==="p"){const l=ops[ops.length-1];if(l&&l.p){l.p.push(...d.p);redraw()}}
@@ -162,14 +181,15 @@ function apply(m){
  case"hint":Object.assign(G.hint,m.h);renderHint();break;
  case"ok":merge(m.sc);say("",`${nameOf(m.id)} guessed the word! +${P(m.id).delta}${m.first?" ⚡ first!":""}`,"ok");
   if(m.id===ME){MY.correct++;if(m.first)MY.first++;MY.bestFirst=Math.max(MY.bestFirst,m.fs||0);MY.fastest=MY.fastest==null?m.ms:Math.min(MY.fastest,m.ms)}break;
- case"end":{G.phase="end";G.endWord=m.w;merge(m.sc);if(G.drawerId===ME){MY.drawn++;if(m.perfect)MY.perfect++}if(m.perfect)say("","🎨 Perfect artist! Everyone guessed before any hint.","ok");renderHint();setTools();
+ case"end":{G.phase="end";G.endWord=m.w;seenWords.add(m.w);merge(m.sc);if(G.drawerId===ME){MY.drawn++;if(m.perfect)MY.perfect++}if(m.perfect)say("","🎨 Perfect artist! Everyone guessed before any hint.","ok");renderHint();setTools();
   const n=[h("div",null,"The word was"),h("div","word",m.w),table()];
   if(G.isHost){const b=h("button","btn g","Next turn");b.onclick=hNext;n.push(b)}else n.push(h("div",null,"Next turn starts soon…"));overlay(n);break}
  case"over":{G.phase="over";merge(m.sc);setTools();const r=[...G.ps].sort((a,b)=>b.score-a.score),top=[r[1],r[0],r[2]].filter(Boolean),pod=h("div","pod");
   if(AA.user&&!G.recorded){G.recorded=true;const me=P(ME);AA.recordGame({won:!m.stopped&&r[0].id===ME,score:me?me.score:0,correct:MY.correct,first:MY.first,bestFirst:MY.bestFirst,fastest:MY.fastest,perfect:MY.perfect,drawn:MY.drawn})}
-  top.forEach(p=>{const d=h("div",null,null);d.style.cssText=`background:${p.c};height:${p===r[0]?150:p===r[1]?118:96}px`;d.append(p.e,h("br"),p.n,h("br"),p.score+" pts");pod.append(d)});
+  top.forEach(p=>{const k=r.indexOf(p),d=h("div","pb rank"+(k+1));d.style.background=p.c;d.append(h("span","pe",p.e),h("span","pm",["🥇","🥈","🥉"][k]),h("b","pn",p.n),h("span","ps",p.score+" pts"));pod.append(d)});
+  const rest=h("ol","rest");rest.start=4;r.slice(3).forEach(p=>{const li=h("li");li.append(h("span","pn",p.e+" "+p.n),h("b",null,p.score+" pts"));rest.append(li)});
   const b=h("button","btn g","Back to lobby");b.onclick=toLobby;
-  overlay([h("h2",null,m.stopped?"Game stopped by the host":r[0].id===ME?"You win! 🏆":r[0].n+" wins!"),pod,b]);break}
+  overlay([h("h2",null,m.stopped?"Game stopped by the host":r[0].id===ME?"You win! 🏆":r[0].n+" wins!"),pod,b,...(r.length>3?[rest]:[])]);break}
  }
 }
 function showClose(m){if(!m.to.includes(ME))return;say("",m.who===ME?`"${m.t}" is really close!`:`${nameOf(m.who)}'s guess "${m.t}" is really close!`,"near")}
@@ -177,11 +197,15 @@ function showChat(m){const me=P(ME);if(m.g&&!(me&&(me.guessed||G.drawerId===ME))
 // ---------- host logic ----------
 const st=m=>{send("st",m);apply(m)};
 const pub=()=>G.ps.map(p=>({id:p.id,score:p.score,streak:p.streak,fs:p.fs||0,first:!!p.first,guessed:p.guessed,delta:p.delta,parts:p.parts}));
+// Words already played stay out until the whole pool has been used (every client records them, so a new host keeps the memory).
+const seenWords=new Set();
+function drawWords(n){let a=G.pool.filter(w=>!seenWords.has(w));if(a.length<n){seenWords.clear();a=[...G.pool]}
+ const out=[];for(let k=Math.min(n,a.length);k>0;k--){const i=rint(a.length);out.push(a[i]);a[i]=a[a.length-1];a.pop()}return out}
 function hTurn(){
  if(G.phase==="over")return;while(G.ps[G.turn].gone){G.turn++;if(G.turn>=G.ps.length){G.turn=0;G.round++}}
  if(G.round>G.rounds)return st({k:"over",sc:pub()});
  const d=G.ps[G.turn];G.ps.forEach(p=>{p.guessed=false;p.first=false;p.delta=0;p.parts=[]});G.phase="choose";G.drawerId=d.id;
- const ch=[...G.pool].sort(()=>Math.random()-.5).slice(0,G.pn);G.ch=ch;clearTimeout(G.pickTm);G.pickTm=setTimeout(()=>{if(G.phase==="choose"&&G.drawerId===d.id)hPick(pick(ch))},(G.pt+1)*1000);
+ const ch=drawWords(G.pn);G.ch=ch;clearTimeout(G.pickTm);G.pickTm=setTimeout(()=>{if(G.phase==="choose"&&G.drawerId===d.id)hPick(pick(ch))},(G.pt+1)*1000);
  st({k:"choose",drawer:d.id,round:G.round,sc:pub()});st({k:"opts",to:d.id,ch});
  G.phase="choose";
 }
@@ -282,7 +306,7 @@ $("#go").onclick=()=>{
  const pool=buildPool();const test=$("#tm").checked;if((ps.length<2&&!test)||!pool.length)return;
  const m={k:"start",host:ME,ps,rounds:+$("#rds").value,total:+$("#dt").value,pn:+$("#pn").value,pt:+$("#pt").value,pool,test};send("st",m);apply(m);
 };
-const newCode=()=>{const L="ABCDEFGHJKMNPQRSTUVWXYZ";return Array.from({length:4},()=>L[Math.random()*L.length|0]).join("")};
+const newCode=()=>{const L="ABCDEFGHJKMNPQRSTUVWXYZ";return Array.from({length:4},()=>L[rint(L.length)]).join("")};
 
 // ---------- join / rejoin a game in progress (host side) ----------
 // ---------- host takeover: if the host leaves, the next player who joined carries on ----------
@@ -330,12 +354,32 @@ let jt=null;
 $("#joingame").onclick=()=>{if(!R)return;send("join",{u:(AA.user&&AA.user.id)||"",n:$("#nm").value,a:AA.avatar()||""});AA.toast("Asking to join…");clearTimeout(jt);jt=setTimeout(()=>{if(!G)AA.toast("No response from the host. Try again.")},5000)};
 $("#gcode").onclick=()=>$("#copycode").click();
 // ---------- keep the whole game screen inside the window ----------
+// Panel sizes the player dragged (saved per browser). pw/cw = side panel widths, cv = board width; null cv = fit the window.
+let LAY={};try{LAY=JSON.parse(localStorage.getItem("aa-layout")||"{}")||{}}catch(e){}
+const saveLay=()=>{try{localStorage.setItem("aa-layout",JSON.stringify(LAY))}catch(e){}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function applyLay(){const g=$("#game");if(innerWidth<=900){g.style.removeProperty("--players-w");g.style.removeProperty("--chat-w");return}
+ const room=g.clientWidth-24-360; // always leave the board at least 360px
+ let pw=LAY.pw,cw=LAY.cw;if(pw&&cw&&pw+cw>room){const k=room/(pw+cw);pw=Math.round(pw*k);cw=Math.round(cw*k)}
+ pw?g.style.setProperty("--players-w",clamp(pw,140,500)+"px"):g.style.removeProperty("--players-w");
+ cw?g.style.setProperty("--chat-w",clamp(cw,200,700)+"px"):g.style.removeProperty("--chat-w")}
+function drag(el,start,move,end,reset){
+ el.addEventListener("pointerdown",e=>{if(e.button)return;e.preventDefault();el.setPointerCapture(e.pointerId);const s=start(e);el.classList.add("on");
+  const mv=ev=>{move(s,ev);fitBoard()},up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);el.classList.remove("on");saveLay();end&&end()};
+  el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up)});
+ el.addEventListener("dblclick",()=>{reset();saveLay();fitBoard()});
+ el.addEventListener("keydown",e=>{const k={ArrowLeft:-16,ArrowRight:16}[e.key];if(!k)return;e.preventDefault();const s=start(e);move(s,{clientX:s.x+k});saveLay();fitBoard()})}
+drag($("#splL"),e=>({x:e.clientX||0,w:$("#players").offsetWidth}),(s,e)=>{LAY.pw=clamp(s.w+e.clientX-s.x,140,500);applyLay()},null,()=>{delete LAY.pw;applyLay()});
+drag($("#splR"),e=>({x:e.clientX||0,w:$("#chat").offsetWidth}),(s,e)=>{LAY.cw=clamp(s.w-(e.clientX-s.x),200,700);applyLay()},null,()=>{delete LAY.cw;applyLay()});
+drag($("#grip"),e=>({x:e.clientX||0,w:$("#wrap").offsetWidth}),(s,e)=>{LAY.cv=clamp(s.w+2*(e.clientX-s.x),320,4000)},null,()=>{delete LAY.cv});
 function fitBoard(){
  const g=$("#game");if(!g||getComputedStyle(g).display==="none")return;
- const w=$("#wrap"),main=$("#main"),ch=$("#chat"),pl=$("#players");
- if(innerWidth<=900){w.style.width="";ch.style.height="";pl.style.maxHeight="";return}
+ const w=$("#wrap"),main=$("#main"),ch=$("#chat"),pl=$("#players");applyLay();
+ if(innerWidth<=900){ // phones and portrait tablets: one column; in landscape the board is also limited by the window height
+  const short=innerHeight<520,cw=short?clamp((innerHeight-main.getBoundingClientRect().top-scrollY-$("#bar").offsetHeight-24)*800/540,260,main.clientWidth):main.clientWidth;
+  w.style.width=short?cw+"px":"";w.style.marginInline=short?"auto":"";ch.style.height="";pl.style.maxHeight="";pl.style.overflow="";return}
  const top=main.getBoundingClientRect().top+scrollY,used=$("#bar").offsetHeight+$("#tools").offsetHeight+24,avail=innerHeight-top-used-20;
- const cw=Math.min(main.clientWidth,Math.max(320,Math.floor((avail-6)*800/540)+6));
+ let cw=Math.min(main.clientWidth,Math.max(320,Math.floor((avail-6)*800/540)+6));if(LAY.cv)cw=Math.min(main.clientWidth,LAY.cv);
  w.style.width=cw+"px";w.style.marginInline="auto";
  const mh=main.offsetHeight,sh=Math.min(mh,Math.max(260,innerHeight-top-20));ch.style.height=sh+"px";pl.style.maxHeight=sh+"px";pl.style.overflow="auto";
 }
